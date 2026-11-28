@@ -18,7 +18,7 @@ Open work is in [roadmap.md](roadmap.md).
 - **Decided:** the repository follows [Workflow](../dev/workflow.md).
   - A plan is a directory outside git, with one file per piece, edited in place, and a dated log of what changed.
   - A piece's tests are specified and written before its code, against stubs, and the implementer may not change them.
-  - Tests and implementation are each reviewed twice, by a lower-tier model and then a frontier one, every step in a session of its own, and a mutation run closes the piece.
+  - Tests and implementation are each reviewed twice, by a lower-tier model and then by one of the user's choosing, every step in a session of its own, and a mutation run closes the piece.
   - Golden files carry the cases seen from outside, malformed ones included; property tests carry what holds on every input; unit tests are for what neither reaches.
   - A piece is committed step by step on its own branch and squashed into its plan's feature branch, which is merged into `main` with a merge commit when the plan is done.
 - **Why:**
