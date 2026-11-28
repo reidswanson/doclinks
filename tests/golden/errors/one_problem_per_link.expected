@@ -1,0 +1,5 @@
+errors/one_problem_per_link.case:1:1: link to ../code/absent.rs#L3-5: the fragment is not "#L<line>" or "#L<first>-L<last>"
+errors/one_problem_per_link.case:2:1: link to ../code/absent.rs#L9-L1: the range ends before it starts
+errors/one_problem_per_link.case:3:1: link to ../code/absent.rs#L1: the link's text is not one code span
+errors/one_problem_per_link.case:4:1: link to ../code/absent.rs#L1: the link's text names no item
+files: 1, code links: 4, problems: 4

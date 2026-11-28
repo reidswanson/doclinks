@@ -1,0 +1,8 @@
+errors/text_not_code.case:1:1: link to ../code/sample.rs.txt#L3: the link's text is not one code span
+errors/text_not_code.case:2:1: link to ../code/sample.rs.txt#L3: the link's text is not one code span
+errors/text_not_code.case:3:1: link to ../code/sample.rs.txt#L3: the link's text is not one code span
+errors/text_not_code.case:4:1: link to ../code/sample.rs.txt#L3: the link's text is not one code span
+errors/text_not_code.case:5:1: link to ../code/sample.rs.txt#L3: the link's text is not one code span
+errors/text_not_code.case:6:1: link to ../code/sample.rs.txt#L3: the link's text is not one code span
+errors/text_not_code.case:7:1: link to ../code/sample.rs.txt#L3: the link's text is not one code span
+files: 1, code links: 7, problems: 7

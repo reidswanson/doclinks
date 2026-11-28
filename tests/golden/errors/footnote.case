@@ -1,0 +1,5 @@
+A claim.[^1]
+
+[^1]: See [`Table`](../code/sample.rs.txt#L4).
+
+    And [`waits`](../code/sample.rs.txt#L9).

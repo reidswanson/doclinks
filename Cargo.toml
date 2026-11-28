@@ -1,0 +1,36 @@
+[package]
+name = "doclinks"
+description = "Checks that links from Markdown pages to lines of code still point at the lines they were written for."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+authors = ["Reid Swanson <reid@reidswanson.com>"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/reidswanson/doclinks"
+readme = "README.md"
+# Used by a pinned tag of the repository, not from crates.io.
+publish = false
+
+[dependencies]
+# The Markdown parser. Without its default features, which add an HTML renderer and a command.
+pulldown-cmark = { version = "0.13.6", default-features = false }
+# Walks a directory under its `.gitignore` files, with no `.git` needed.
+ignore = "0.4.34"
+
+[dev-dependencies]
+# The golden files: a test for each case under a directory (tests/golden.rs).
+tryfn = "1.1.0"
+# A directory that is removed when the test ends (tests/tree.rs, tests/cli.rs).
+tempfile = "3.27.0"
+
+[[test]]
+name = "golden"
+harness = false
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }

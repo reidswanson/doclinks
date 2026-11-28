@@ -1,0 +1,9 @@
+errors/missing_file.case:1:1: link to ../code/absent.rs#L1: no such file
+errors/missing_file.case:2:1: link to ../code#L1: no such file
+errors/missing_file.case:3:1: link to 1a:b.rs#L1: no such file
+errors/missing_file.case:4:1: link to ../code/sample.rs.txt?plain=1#L3: no such file
+errors/missing_file.case:5:1: link to ../code/sample%2Ers.txt#L3: no such file
+errors/missing_file.case:6:1: link to other.MD#L1: no such file
+errors/missing_file.case:7:1: link to ../code/notes.md.rs#L1: no such file
+errors/missing_file.case:8:1: link to a/b:c.rs#L1: no such file
+files: 1, code links: 8, problems: 8

@@ -1,0 +1,13 @@
+//! A sample file for the link cases.
+
+pub struct Table {
+    rows: Vec<u32>,
+}
+
+impl Table {
+    pub fn waits(&self) -> usize {
+        self.rows.len()
+    }
+}
+
+const HONORS_MASK: u32 = Table::HONORS << 2;

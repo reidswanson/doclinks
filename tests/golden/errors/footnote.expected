@@ -1,0 +1,3 @@
+errors/footnote.case:3:11: link to ../code/sample.rs.txt#L4: line 4 does not contain "Table"; it is on lines 3, 7, 13
+errors/footnote.case:5:9: link to ../code/sample.rs.txt#L9: line 9 does not contain "waits"; it is on line 8
+files: 1, code links: 2, problems: 2

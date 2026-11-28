@@ -16,7 +16,34 @@ Such a link goes stale whenever the code above it moves, and nothing notices.
 
 ## Using it
 
-Version 0.1.0 is being moved here from `zimo-scorer`; this section is written when it is tagged.
+A Rust project checks its pages in its own tests, with `doclinks` as a dev-dependency:
+
+```toml
+[dev-dependencies]
+doclinks = { git = "https://github.com/reidswanson/doclinks", tag = "v0.1.0" }
+```
+
+And a test such as this one:
+
+```rust
+//! This repository's own pages, checked inside `cargo test`.
+
+use std::path::Path;
+
+#[test]
+fn the_repository_has_no_bad_link() {
+    // The repository's top: the crate's directory, or as many `/..` above it as the crate is deep.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let report = doclinks::check_tree(root).expect("the pages can be checked");
+    assert!(report.problems.is_empty(), "{report}");
+}
+```
+
+Any project installs the command, to run it by hand, and for CI where there is no Rust test:
+
+```sh
+cargo install --git https://github.com/reidswanson/doclinks --tag v0.1.0 --locked
+```
 
 ## AI disclosure
 

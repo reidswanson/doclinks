@@ -1,0 +1,4 @@
+errors/positions.case:3:12: link to ../code/sample.rs.txt#L4: line 4 does not contain "Table"; it is on lines 3, 7, 13
+errors/positions.case:3:92: link to ../code/sample.rs.txt#L3: line 3 does not contain "rows"; it is on lines 4, 9
+errors/positions.case:5:20: link to ../code/sample.rs.txt#L12: line 12 does not contain "HONORS"; it is on line 13
+files: 1, code links: 4, problems: 3

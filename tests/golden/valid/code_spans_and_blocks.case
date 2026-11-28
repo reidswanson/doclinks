@@ -1,0 +1,7 @@
+A span: ``[`nothing`](../code/sample.rs.txt#L99)``.
+
+```markdown
+[`nothing`](../code/sample.rs.txt#L99)
+```
+
+    [`nothing`](../code/sample.rs.txt#L99)

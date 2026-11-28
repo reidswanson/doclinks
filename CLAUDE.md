@@ -31,7 +31,7 @@ Run from the repository's top.
 - Markdown has one sentence per line, with no length limit (`.rumdl.toml`).
   Rust doc comments are wrapped at 100 columns.
 - Text files have `\n` line endings on every platform (`.gitattributes`), since tests read files of the repository and assert positions.
-- CI (`.github/workflows/ci.yml`) runs fmt, clippy, test, doc and the Markdown check with warnings as errors; keep all five clean on every commit that reaches a feature branch or `main`.
+- CI (`.github/workflows/ci.yml`) runs fmt, clippy, test, doc and the Markdown check with warnings as errors, and builds on the MSRV; keep all five clean on every commit that reaches a feature branch or `main`.
 - A code comment cites a page by its path and a section's name, as in `docs/spec.md, "Running it"`.
 - Readable code comes first: nothing here is a hot path.
 

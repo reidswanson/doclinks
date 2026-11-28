@@ -1,0 +1,11 @@
+errors/bad_fragment.case:1:1: link to ../code/sample.rs.txt#l3: the fragment is not "#L<line>" or "#L<first>-L<last>"
+errors/bad_fragment.case:2:1: link to ../code/sample.rs.txt#L3-5: the fragment is not "#L<line>" or "#L<first>-L<last>"
+errors/bad_fragment.case:3:1: link to ../code/sample.rs.txt#L0: the fragment is not "#L<line>" or "#L<first>-L<last>"
+errors/bad_fragment.case:4:1: link to ../code/sample.rs.txt#L03: the fragment is not "#L<line>" or "#L<first>-L<last>"
+errors/bad_fragment.case:5:1: link to ../code/sample.rs.txt#L3-L: the fragment is not "#L<line>" or "#L<first>-L<last>"
+errors/bad_fragment.case:6:1: link to ../code/sample.rs.txt#L3-L5-L7: the fragment is not "#L<line>" or "#L<first>-L<last>"
+errors/bad_fragment.case:7:1: link to ../code/sample.rs.txt#L1234567890: the fragment is not "#L<line>" or "#L<first>-L<last>"
+errors/bad_fragment.case:8:1: link to ../code/sample.rs.txt#L3-L0: the fragment is not "#L<line>" or "#L<first>-L<last>"
+errors/bad_fragment.case:9:1: link to ../code/sample.rs.txt#L3C5: the fragment is not "#L<line>" or "#L<first>-L<last>"
+errors/bad_fragment.case:10:1: link to ../code/sample.rs.txt#L3#L4: the fragment is not "#L<line>" or "#L<first>-L<last>"
+files: 1, code links: 10, problems: 10

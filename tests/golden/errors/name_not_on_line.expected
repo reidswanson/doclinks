@@ -1,0 +1,13 @@
+errors/name_not_on_line.case:1:1: link to ../code/sample.rs.txt#L4: line 4 does not contain "Table"; it is on lines 3, 7, 13
+errors/name_not_on_line.case:2:1: link to ../code/sample.rs.txt#L13: line 13 does not contain "HONORS_MAS"
+errors/name_not_on_line.case:3:1: link to ../code/sample.rs.txt#L13: line 13 does not contain "ONORS"
+errors/name_not_on_line.case:4:1: link to ../code/sample.rs.txt#L8: line 8 does not contain "wait"
+errors/name_not_on_line.case:5:1: link to ../code/sample.rs.txt#L8: line 8 does not contain "Waits"
+errors/name_not_on_line.case:6:1: link to ../code/sample.rs.txt#L7-L9: line 7 does not contain "waits"; it is on line 8
+errors/name_not_on_line.case:7:1: link to ../code/sample.rs.txt#L3: line 3 does not contain "rows"; it is on lines 4, 9
+errors/name_not_on_line.case:8:1: link to ../code/repeats.txt#L1: line 1 does not contain "two"; it is on lines 2, 3, 4 and 2 more
+errors/name_not_on_line.case:9:1: link to ../code/sample.rs.txt#L13: line 13 does not contain "MASK"
+errors/name_not_on_line.case:10:1: link to ../code/accents.txt#L1: line 1 does not contain "waits"
+errors/name_not_on_line.case:11:1: link to ../code/repeats.txt#L7: line 7 does not contain "two"; it is on lines 4, 5, 6 and 2 more
+errors/name_not_on_line.case:12:1: link to ../code/ties.txt#L4: line 4 does not contain "x"; it is on lines 2, 3, 5 and 1 more
+files: 1, code links: 12, problems: 12

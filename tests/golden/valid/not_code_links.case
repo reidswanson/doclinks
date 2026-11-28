@@ -1,0 +1,20 @@
+[the sample](../code/sample.rs.txt)
+[the page](other.md#L3)
+[a site](https://example.com/a.rs#L3)
+[here](#L3)
+[mail](mailto:someone@example.com)
+<https://example.com/b.rs#L3>
+<a href="../code/sample.rs.txt#L99">raw</a>
+[a scheme](git+ssh://host/a.rs#L3)
+[a scheme with every kind of character](a1.b-c://host/a.rs#L3)
+[a host](//example.com/a.rs#L3)
+[an anchor](../code/sample.rs.txt#times)
+[a page](../code/sample.rs.txt#page=12)
+[a number](../code/sample.rs.txt#3)
+[a name](../code/sample.rs.txt#Table)
+[nothing](../code/sample.rs.txt#)
+[a letter](../code/sample.rs.txt#L)
+[a small letter](../code/sample.rs.txt#l)
+[a word](../code/sample.rs.txt#Lines)
+[a legend](../code/sample.rs.txt#legend)
+<ops#L1@example.com>

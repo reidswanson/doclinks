@@ -1,6 +1,6 @@
 # Testing
 
-Status: **planned**: the tests arrive with the crate.
+Status: **built**.
 
 ## Where tests live
 
