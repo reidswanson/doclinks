@@ -1,0 +1,10 @@
+/target
+
+# cargo-mutants' results (docs/dev/testing.md, "Mutation testing").
+/mutants.out*/
+
+.vscode/
+
+# Claude Code working notes stay local; only the README explaining them is tracked.
+/.claude/*
+!/.claude/README.md

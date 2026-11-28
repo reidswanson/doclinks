@@ -1,0 +1,40 @@
+# Testing
+
+Status: **planned**: the tests arrive with the crate.
+
+## Where tests live
+
+- Unit tests are inline with the module they test.
+- Integration tests are in `tests/`; `cargo test` runs both.
+
+| Target | What it holds |
+|---|---|
+| `tests/golden.rs` | Each golden case under `tests/golden/`: a Markdown text's report against the file beside it |
+| `tests/tree.rs` | The walk under `.gitignore`, with and without a `.git`; several files and whole trees checked; and the errors and problems that need files a golden case can't hold |
+| `tests/cli.rs` | The `doclinks` command's output and exit status |
+| `tests/repository.rs` | This repository's own pages have no bad link to a line of code |
+
+## Which test to write
+
+[Workflow](workflow.md#which-test-to-write) has the rule, and tests are written before the code they test.
+Tests come from [the specification](../spec.md), not from the code.
+
+- **Golden files** for a report seen from outside: `tests/golden/<directory>/<case>.case`, a Markdown text, beside `<case>.expected`, the report's text.
+  A case's extension is not `md`, so that rumdl and the check of this repository pass it by.
+  A new case is a new pair of files.
+  The cases link to the files of `tests/golden/code/`.
+- **Tree tests** for what needs a file system made for the test: `tempfile` directories.
+- **Unit tests** for what those can't reach cheaply, as one test over a table of cases.
+
+## Mutation testing
+
+[cargo-mutants](https://mutants.rs/) changes the code in small ways, one at a time, and runs the tests on each change; a change no test notices is a gap in the tests, or code that isn't needed.
+It closes each piece of work.
+
+```sh
+cargo mutants -j 4 -f src/link.rs
+```
+
+The results are written to `mutants.out/`, which git ignores.
+No page here links to a line of this repository's code.
+When one does, a mutant that shortens a file makes that link stale, and `tests/repository.rs` would count the mutant as caught: that plan adds a `.cargo/mutants.toml` that skips the test, as `zimo-scorer`'s does.
