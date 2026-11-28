@@ -23,6 +23,7 @@ Tests come from [the specification](../spec.md), not from the code.
   A case's extension is not `md`, so that rumdl and the check of this repository pass it by.
   A new case is a new pair of files.
   The cases link to the files of `tests/golden/code/`.
+- **Property tests** for what holds on every input; none yet.
 - **Tree tests** for what needs a file system made for the test: `tempfile` directories.
 - **Unit tests** for what those can't reach cheaply, as one test over a table of cases.
 
