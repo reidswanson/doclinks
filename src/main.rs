@@ -1,27 +1,21 @@
 //! `doclinks`: checks that links from Markdown pages to lines of code still point at the
 //! lines they were written for (docs/spec.md, "Running it").
 //!
-//! `doclinks [--root <dir>] [<file>...]` checks each `<file>`, a path relative to the root,
-//! or every Markdown file under the root when none is given. The root is `.` without `--root`.
-//! It prints the report and exits 0 when it has no problem and 1 when it has any; a usage error
-//! or an error of the check exits 2.
+//! `doclinks [--root <dir>] [--strict] [<file>...]` reads the settings of the root, its
+//! `doclinks.toml` (docs/spec.md, "The settings"), and then checks each `<file>`, a path relative
+//! to the root, or every Markdown file under the root when none is given. The root is `.` without
+//! `--root`. It prints the report and exits 0 when it has no problem and 1 when it has any; under
+//! `--strict` a changed link exits 1 too. A usage error, a settings file that can't be used, or an
+//! error of the check exits 2.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use doclinks::{NameRule, Options, Records, check_files, check_tree};
+use doclinks::{Options, check_files, check_tree};
 
 /// The usage line, without its `\n`.
-const USAGE: &str = "usage: doclinks [--root <dir>] [<file>...]";
-
-/// The settings the command checks under, until it reads them from the root's `doclinks.toml`:
-/// those of 0.1.0, which required no record. Piece 05 replaces this constant with
-/// `Options::load`.
-const OPTIONS: Options = Options {
-    name: NameRule::FirstLine,
-    records: Records::Optional,
-};
+const USAGE: &str = "usage: doclinks [--root <dir>] [--strict] [<file>...]";
 
 /// What the arguments ask for.
 enum Request {
@@ -33,6 +27,8 @@ enum Request {
         root: PathBuf,
         /// The files, as they were given.
         files: Vec<PathBuf>,
+        /// Whether `--strict` was given: a changed link then exits 1.
+        strict: bool,
     },
 }
 
@@ -41,7 +37,11 @@ fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     match read_args(&args) {
         Ok(Request::Help) => print_usage(),
-        Ok(Request::Check { root, files }) => check(&root, &files),
+        Ok(Request::Check {
+            root,
+            files,
+            strict,
+        }) => check(&root, &files, strict),
         Err(problem) => print_usage_error(&problem),
     }
 }
@@ -59,6 +59,7 @@ fn read_args(args: &[OsString]) -> Result<Request, String> {
     }
     let mut root = None;
     let mut files = Vec::new();
+    let mut strict = false;
     // An iterator rather than a `for` loop, so that `--root` can take the argument after it.
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
@@ -72,6 +73,9 @@ fn read_args(args: &[OsString]) -> Result<Request, String> {
             // the function's error type through `From`.
             let value = rest.next().ok_or("--root needs a directory")?;
             root = Some(PathBuf::from(value));
+        } else if arg.as_os_str() == "--strict" {
+            // Matched whole, so `--strictly` is an unknown option; given again, it is the same.
+            strict = true;
         } else if arg.as_encoded_bytes().starts_with(b"-") {
             return Err(format!("unknown option {}", arg.to_string_lossy()));
         } else {
@@ -81,6 +85,7 @@ fn read_args(args: &[OsString]) -> Result<Request, String> {
     Ok(Request::Check {
         root: root.unwrap_or_else(|| PathBuf::from(".")),
         files,
+        strict,
     })
 }
 
@@ -97,14 +102,22 @@ fn print_usage_error(problem: &str) -> ExitCode {
     ExitCode::from(2)
 }
 
-/// Checks `files` under `root`, or every Markdown file under it when `files` is empty, and prints
-/// the report to standard output, or the library's error to standard error: exit status 0 with no
-/// problem, 1 with any, and 2 on an error.
-fn check(root: &Path, files: &[PathBuf]) -> ExitCode {
+/// Loads the settings of `root`, then checks `files` under it, or every Markdown file under it
+/// when `files` is empty, and prints the report to standard output, or the library's error to
+/// standard error: exit status 0 with no problem and, under `strict`, no changed link; 1
+/// otherwise; and 2 on an error.
+fn check(root: &Path, files: &[PathBuf], strict: bool) -> ExitCode {
+    let options = match Options::load(root) {
+        Ok(options) => options,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::from(2);
+        }
+    };
     let result = if files.is_empty() {
-        check_tree(root, &OPTIONS)
+        check_tree(root, &options)
     } else {
-        check_files(root, files, &OPTIONS)
+        check_files(root, files, &options)
     };
     match result {
         Ok(report) => {
@@ -112,7 +125,8 @@ fn check(root: &Path, files: &[PathBuf]) -> ExitCode {
             // status 101, as in most Rust commands: the report is short, and read whole.
             print!("{report}");
             // `from(1)` rather than `FAILURE`, whose value std leaves to the platform.
-            if report.problems.is_empty() {
+            let passed = report.problems.is_empty() && (!strict || report.changed.is_empty());
+            if passed {
                 ExitCode::SUCCESS
             } else {
                 ExitCode::from(1)

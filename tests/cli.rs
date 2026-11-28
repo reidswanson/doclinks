@@ -1,8 +1,13 @@
 //! The `doclinks` command, run as a program (docs/spec.md, "Running it").
 //!
-//! The report goes to standard output, and the exit status is 0 when it has no problem and 1
-//! when it has any. A usage error prints `error: …` and the usage line on standard error, an
-//! error of the check prints `error: …` alone there, and both exit 2.
+//! The command reads the settings of its root, `doclinks.toml` (docs/spec.md, "The settings"),
+//! before it checks. The report goes to standard output, and the exit status is 0 when it has no
+//! problem and 1 when it has any; under `--strict` a changed link exits 1 too. A usage error
+//! prints `error: …` and the usage line on standard error, a settings file that can't be used or
+//! an error of the check prints `error: …` alone there, and each exits 2.
+//!
+//! `tests/golden/doclinks.toml` sets `records = "optional"`, so that the cases of `valid/` and
+//! `errors/`, which have no records, give the same reports run here as in `tests/golden.rs`.
 
 use std::ffi::OsStr;
 use std::path::Path;
@@ -14,7 +19,7 @@ use tempfile::TempDir;
 const GOLDEN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden");
 
 /// The usage line, with its `\n`.
-const USAGE: &str = "usage: doclinks [--root <dir>] [<file>...]\n";
+const USAGE: &str = "usage: doclinks [--root <dir>] [--strict] [<file>...]\n";
 
 /// The report of the tree that `stale_link_tree` makes.
 const STALE_LINK_REPORT: &str = "a.md:1:1: link to code.txt#L1: line 1 does not contain \"gone\"\n\
@@ -182,7 +187,7 @@ fn help_prints_the_usage() {
 
 #[test]
 fn usage_errors() {
-    let cases: [(&[&str], &str); 7] = [
+    let cases: [(&[&str], &str); 8] = [
         (&["--root"], "--root needs a directory"),
         (&["--root", "a", "--root", "b"], "--root is given twice"),
         // The second `--root` is found to be given twice before its missing value is looked for.
@@ -191,6 +196,8 @@ fn usage_errors() {
         // `--help` is matched whole, not as a prefix.
         (&["--helpx"], "unknown option --helpx"),
         (&["-x", "page.md"], "unknown option -x"),
+        // `--strict` is matched whole too.
+        (&["--strictly"], "unknown option --strictly"),
         // Both are usage errors; the first, read left to right, is the one reported.
         (&["--bogus", "--root"], "unknown option --bogus"),
     ];
@@ -292,4 +299,99 @@ fn an_option_that_is_not_utf8_is_unknown() {
     let output = run(&[option]);
     let expected = format!("error: unknown option -\u{FFFD}\n{USAGE}");
     assert_output(&output, "-\\xFF", "", &expected, 2);
+}
+
+/// A new temporary directory holding `code.txt`, with the text of `tests/golden/code/moved.txt`,
+/// and `page.md`, whose one code link names its lines 2 to 4 and has no record; with
+/// `doclinks.toml` of the text `settings` when that is given.
+fn unrecorded_tree(settings: Option<&str>) -> TempDir {
+    let directory = TempDir::new().expect("a temporary directory can be made");
+    std::fs::write(
+        directory.path().join("code.txt"),
+        golden_text("code/moved.txt"),
+    )
+    .expect("code.txt can be written");
+    std::fs::write(
+        directory.path().join("page.md"),
+        "[`waits`](code.txt#L2-L4)",
+    )
+    .expect("page.md can be written");
+    if let Some(settings) = settings {
+        std::fs::write(directory.path().join("doclinks.toml"), settings)
+            .expect("doclinks.toml can be written");
+    }
+    directory
+}
+
+#[test]
+fn a_changed_link_exits_zero() {
+    let output = run(&["--root", GOLDEN, "records/changed.case"]);
+    let expected = golden_text("records/changed.expected");
+    assert_output(&output, "records/changed.case", &expected, "", 0);
+}
+
+#[test]
+fn strict_makes_a_changed_link_exit_one() {
+    let expected = golden_text("records/changed.expected");
+    let cases: [&[&str]; 2] = [
+        &["--strict", "--root", GOLDEN, "records/changed.case"],
+        &["--root", GOLDEN, "records/changed.case", "--strict"],
+    ];
+    for args in cases {
+        let output = run(args);
+        assert_output(&output, &format!("{args:?}"), &expected, "", 1);
+    }
+}
+
+#[test]
+fn strict_with_nothing_changed_exits_zero() {
+    let output = run(&["--strict", "--root", GOLDEN, "records/recorded.case"]);
+    let expected = golden_text("records/recorded.expected");
+    assert_output(&output, "--strict records/recorded.case", &expected, "", 0);
+}
+
+#[test]
+fn strict_with_a_problem_exits_one() {
+    // The report has problems and no changed link, so `--strict` must still look at the problems.
+    let output = run(&["--strict", "--root", GOLDEN, "errors/positions.case"]);
+    let expected = golden_text("errors/positions.expected");
+    assert_output(&output, "--strict errors/positions.case", &expected, "", 1);
+}
+
+#[test]
+fn the_settings_are_read_from_the_root() {
+    let tree = unrecorded_tree(Some("records = \"optional\"\n"));
+    let output = run(&[OsStr::new("--root"), tree.path().as_os_str()]);
+    let expected = "files: 1, code links: 1, problems: 0, changed: 0\n";
+    assert_output(&output, "records optional", expected, "", 0);
+}
+
+#[test]
+fn without_settings_a_record_is_required() {
+    let tree = unrecorded_tree(None);
+    let output = run(&[OsStr::new("--root"), tree.path().as_os_str()]);
+    let expected = "page.md:1:1: link to code.txt#L2-L4: the link has no record\n\
+                    files: 1, code links: 1, problems: 1, changed: 0\n";
+    assert_output(&output, "no settings", expected, "", 1);
+}
+
+#[test]
+fn bad_settings_are_an_error() {
+    // The tree has a page to check, so that the error can only be the settings'.
+    let tree = unrecorded_tree(Some("name = \"none\"\n"));
+    let output = run(&[OsStr::new("--root"), tree.path().as_os_str()]);
+    assert_check_error(&output, "error: can't read the settings ");
+}
+
+#[test]
+fn options_may_repeat() {
+    let output = run(&[
+        "--strict",
+        "--strict",
+        "--root",
+        GOLDEN,
+        "records/recorded.case",
+    ]);
+    let expected = golden_text("records/recorded.expected");
+    assert_output(&output, "--strict twice", &expected, "", 0);
 }

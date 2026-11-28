@@ -16,6 +16,9 @@ publish = false
 pulldown-cmark = { version = "0.13.6", default-features = false }
 # Walks a directory under its `.gitignore` files, with no `.git` needed.
 ignore = "0.4.34"
+# The settings file. `serde` is what `toml` reads a struct with.
+serde = { version = "1.0.229", features = ["derive"] }
+toml = { version = "1.2.3", default-features = false, features = ["std", "parse", "serde"] }
 
 [dev-dependencies]
 # The golden files: a test for each case under a directory (tests/golden.rs).

@@ -153,6 +153,14 @@ pub enum Error {
         /// The Markdown file, as given.
         path: PathBuf,
     },
+    /// The settings file is there and can't be used.
+    Settings {
+        /// The root joined with `doclinks.toml`.
+        path: PathBuf,
+        /// Why, in one line: the text of the I/O error, the TOML error's `message()`, or
+        /// `the file is not UTF-8 text`.
+        message: String,
+    },
 }
 
 /// The reason text, as in `line 8 does not contain "waits"; it is on line 9` (docs/spec.md,
@@ -257,6 +265,9 @@ impl fmt::Display for Error {
             Self::NoMarkdown { path } => write!(f, "no Markdown files under {}", path.display()),
             Self::Read { path, source } => write!(f, "can't read {}: {source}", path.display()),
             Self::NotUtf8 { path } => write!(f, "{} is not UTF-8 text", path.display()),
+            Self::Settings { path, message } => {
+                write!(f, "can't read the settings {}: {message}", path.display())
+            }
         }
     }
 }

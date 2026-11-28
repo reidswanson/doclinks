@@ -20,7 +20,8 @@ fn the_repository_has_no_bad_link() {
             "the walk finds {page}; it found {files:?}"
         );
     }
-    let report =
-        check_tree(root, &Options::default()).expect("the repository's pages can be checked");
+    // The settings of the root, as the command reads them and as a project's own test does.
+    let options = Options::load(root).expect("the settings can be read");
+    let report = check_tree(root, &options).expect("the repository's pages can be checked");
     assert!(report.problems.is_empty(), "{report}");
 }

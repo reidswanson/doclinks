@@ -11,6 +11,7 @@ Status: **built**.
 |---|---|
 | `tests/golden.rs` | Each golden case under `tests/golden/`: a Markdown text's report against the file beside it |
 | `tests/tree.rs` | The walk under `.gitignore`, with and without a `.git`; several files and whole trees checked; and the errors and problems that need files a golden case can't hold |
+| `tests/settings.rs` | The settings file: its keys, its defaults and its errors |
 | `tests/cli.rs` | The `doclinks` command's output and exit status |
 | `tests/repository.rs` | This repository's own pages have no bad link to a line of code |
 
