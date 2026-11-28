@@ -4,7 +4,7 @@ Status: **built**.
 
 How work is planned, tested, committed and merged in this repository.
 `CLAUDE.md` adds what is particular to Rust and to this repository's checks, and [Testing](testing.md) says where tests live and how to run the mutation tool.
-This page is a copy of `zimo-scorer`'s page of the same name, where its reasons are recorded; when that page changes, this one is changed to match.
+The choices behind this page are in [decisions](../project/decisions.md#2026-11-27-work-is-planned-in-pieces-built-test-first-and-merged-a-plan-at-a-time).
 
 ## Plans
 
