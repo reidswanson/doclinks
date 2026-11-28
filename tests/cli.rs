@@ -18,7 +18,7 @@ const USAGE: &str = "usage: doclinks [--root <dir>] [<file>...]\n";
 
 /// The report of the tree that `stale_link_tree` makes.
 const STALE_LINK_REPORT: &str = "a.md:1:1: link to code.txt#L1: line 1 does not contain \"gone\"\n\
-                                 files: 1, code links: 1, problems: 1\n";
+                                 files: 1, code links: 1, problems: 1, changed: 0\n";
 
 /// Runs `doclinks` with `args`, its current directory `directory`.
 ///
@@ -145,7 +145,8 @@ fn several_files_are_one_report() {
         "the problems of reversed_range"
     );
     assert_eq!(positions.lines().count(), 3, "the problems of positions");
-    let expected = format!("{reversed}{positions}files: 2, code links: 6, problems: 5\n");
+    let expected =
+        format!("{reversed}{positions}files: 2, code links: 6, problems: 5, changed: 0\n");
     assert_output(&output, "two files", &expected, "", 1);
 }
 
@@ -254,7 +255,7 @@ fn a_file_that_is_not_utf8_is_read() {
     let file = OsStr::from_bytes(&[0x66, 0xFF, 0x2E, 0x6D, 0x64]);
     std::fs::write(directory.path().join(file), "x").expect("the file can be written");
     let output = run(&[OsStr::new("--root"), directory.path().as_os_str(), file]);
-    let expected = "files: 1, code links: 0, problems: 0\n";
+    let expected = "files: 1, code links: 0, problems: 0, changed: 0\n";
     assert_output(&output, "f\\xFF.md", expected, "", 0);
 }
 

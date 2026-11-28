@@ -22,6 +22,7 @@ Tests come from [the specification](../spec.md), not from the code.
 - **Golden files** for a report seen from outside: `tests/golden/<directory>/<case>.case`, a Markdown text, beside `<case>.expected`, the report's text.
   A case's extension is not `md`, so that rumdl and the check of this repository pass it by.
   A new case is a new pair of files.
+  A case is checked under the settings of its top directory: `valid/` and `errors/` without requiring records, `records/` with the defaults, and `unnamed/` with the name rule off.
   The cases link to the files of `tests/golden/code/`.
 - **Property tests** for what holds on every input; none yet.
 - **Tree tests** for what needs a file system made for the test: `tempfile` directories.

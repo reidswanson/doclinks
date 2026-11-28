@@ -1,10 +1,14 @@
 //! The tests that build a tree of files in a temporary directory and call the library on it:
 //! which files the walk keeps, the errors of a root and of a Markdown file, and what a report
-//! holds (docs/spec.md, "Which files" and "Running it").
+//! holds (docs/spec.md, "Which files" and "Running it"); and what a report holds of records and
+//! of the settings (docs/spec.md, "What is checked" and "The settings").
 
 use std::path::{Path, PathBuf};
 
-use doclinks::{Error, Problem, ProblemKind, Report, check_files, check_tree, markdown_files};
+use doclinks::{
+    Changed, Error, NameRule, Options, Problem, ProblemKind, Records, Report, check_files,
+    check_tree, markdown_files,
+};
 use tempfile::TempDir;
 
 /// Writes `bytes` to `path`, creating its parent directories first.
@@ -13,6 +17,13 @@ fn write(path: &Path, bytes: impl AsRef<[u8]>) {
     std::fs::create_dir_all(parent).expect("the parent directory can be created");
     std::fs::write(path, bytes).expect("the file can be written");
 }
+
+/// The settings of 0.1.0, which required no record: the tests of what 0.1.0 checked are made
+/// under them, so that they still check it.
+const UNRECORDED: Options = Options {
+    name: NameRule::FirstLine,
+    records: Records::Optional,
+};
 
 /// A new, empty temporary directory, removed when the value is dropped.
 fn temporary_directory() -> TempDir {
@@ -117,20 +128,23 @@ fn a_root_that_is_not_a_directory_is_an_error() {
 
     for root in [absent, file] {
         assert_not_a_directory(markdown_files(&root), &root);
-        assert_not_a_directory(check_tree(&root), &root);
+        assert_not_a_directory(check_tree(&root, &UNRECORDED), &root);
 
         // `check_files` does not look at the root: with no files it reads nothing, and a file
         // under a root that is not a directory can't be read.
-        let report = check_files(&root, &[]).expect("no files is no error, whatever the root");
+        let report =
+            check_files(&root, &[], &UNRECORDED).expect("no files is no error, whatever the root");
         assert_eq!(
             report,
             Report {
                 files: 0,
                 links: 0,
                 problems: vec![],
+                changed: vec![],
             }
         );
-        let error = check_files(&root, &paths(&["x.md"])).expect_err("the file can't be read");
+        let error =
+            check_files(&root, &paths(&["x.md"]), &UNRECORDED).expect_err("the file can't be read");
         assert!(
             matches!(&error, Error::Read { path, .. } if path == Path::new("x.md")),
             "{error:?}"
@@ -164,19 +178,23 @@ fn a_root_with_no_markdown_file_is_an_error() {
 
     for root in [&empty, &ignored] {
         assert_no_markdown(markdown_files(root), root);
-        assert_no_markdown(check_tree(root), root);
+        assert_no_markdown(check_tree(root, &UNRECORDED), root);
     }
 
-    let report = check_files(&empty, &[]).expect("no files is no error");
+    let report = check_files(&empty, &[], &UNRECORDED).expect("no files is no error");
     assert_eq!(
         report,
         Report {
             files: 0,
             links: 0,
             problems: vec![],
+            changed: vec![],
         }
     );
-    assert_eq!(report.to_string(), "files: 0, code links: 0, problems: 0\n");
+    assert_eq!(
+        report.to_string(),
+        "files: 0, code links: 0, problems: 0, changed: 0\n"
+    );
 }
 
 #[test]
@@ -189,7 +207,7 @@ fn a_target_that_is_not_utf8_is_a_problem() {
         "[`f`](code/raw.bin#L1)\n[`f`](code/raw.bin#L5)\n",
     );
 
-    let report = check_files(root, &paths(&["page.md"])).expect("the check succeeds");
+    let report = check_files(root, &paths(&["page.md"]), &UNRECORDED).expect("the check succeeds");
 
     let first_problem = Problem {
         file: "page.md".to_string(),
@@ -215,6 +233,7 @@ fn a_target_that_is_not_utf8_is_a_problem() {
             files: 1,
             links: 2,
             problems: vec![first_problem, second_problem],
+            changed: vec![],
         }
     );
 }
@@ -234,7 +253,7 @@ fn only_a_line_end_ends_a_line() {
          [`two`](code/cr.txt#L2)\n",
     );
 
-    let report = check_files(root, &paths(&["page.md"])).expect("the check succeeds");
+    let report = check_files(root, &paths(&["page.md"]), &UNRECORDED).expect("the check succeeds");
 
     assert_eq!(report.links, 4);
     assert_eq!(
@@ -245,14 +264,22 @@ fn only_a_line_end_ends_a_line() {
                 line: 3,
                 column: 1,
                 destination: "code/crlf.txt#L3".to_string(),
-                kind: ProblemKind::PastEnd { line: 3, count: 2 },
+                kind: ProblemKind::PastEnd {
+                    line: 3,
+                    count: 2,
+                    found: Vec::new(),
+                },
             },
             Problem {
                 file: "page.md".to_string(),
                 line: 4,
                 column: 1,
                 destination: "code/cr.txt#L2".to_string(),
-                kind: ProblemKind::PastEnd { line: 2, count: 1 },
+                kind: ProblemKind::PastEnd {
+                    line: 2,
+                    count: 1,
+                    found: Vec::new(),
+                },
             },
         ]
     );
@@ -264,7 +291,8 @@ fn a_markdown_file_that_is_not_utf8_is_an_error() {
     let root = temporary.path();
     write(&root.join("page.md"), [0xFF, 0x0A]);
 
-    let error = check_files(root, &paths(&["page.md"])).expect_err("the page is not UTF-8");
+    let error =
+        check_files(root, &paths(&["page.md"]), &UNRECORDED).expect_err("the page is not UTF-8");
 
     assert!(
         matches!(&error, Error::NotUtf8 { path } if path == Path::new("page.md")),
@@ -281,7 +309,7 @@ fn the_files_are_read_in_the_order_given_up_to_the_first_error() {
     write(&root.join("page.md"), [0xFF, 0x0A]);
 
     // `page.md` first: its error is the one given, and `absent.md` is not read.
-    let first_error = check_files(root, &paths(&["page.md", "absent.md"]))
+    let first_error = check_files(root, &paths(&["page.md", "absent.md"]), &UNRECORDED)
         .expect_err("the first page is not UTF-8");
     assert!(
         matches!(&first_error, Error::NotUtf8 { path } if path == Path::new("page.md")),
@@ -289,7 +317,7 @@ fn the_files_are_read_in_the_order_given_up_to_the_first_error() {
     );
 
     // `absent.md` first: its error is the one given.
-    let second_error = check_files(root, &paths(&["absent.md", "page.md"]))
+    let second_error = check_files(root, &paths(&["absent.md", "page.md"]), &UNRECORDED)
         .expect_err("the first page does not exist");
     assert!(
         matches!(&second_error, Error::Read { path, .. } if path == Path::new("absent.md")),
@@ -302,7 +330,8 @@ fn a_markdown_file_that_is_missing_is_an_error() {
     let temporary = temporary_directory();
     let root = temporary.path();
 
-    let error = check_files(root, &paths(&["absent.md"])).expect_err("the page does not exist");
+    let error = check_files(root, &paths(&["absent.md"]), &UNRECORDED)
+        .expect_err("the page does not exist");
 
     // `..` in a struct pattern leaves the other fields unnamed.
     assert!(
@@ -349,7 +378,7 @@ fn a_tree_is_checked_in_the_order_of_its_files() {
     let root = temporary.path();
     write_tree_of_three_pages(root);
 
-    let report = check_tree(root).expect("the check succeeds");
+    let report = check_tree(root, &UNRECORDED).expect("the check succeeds");
 
     assert_eq!(
         report,
@@ -360,13 +389,14 @@ fn a_tree_is_checked_in_the_order_of_its_files() {
                 gone_problem("a/z.md", "../code.txt#L1"),
                 gone_problem("b.md", "code.txt#L1"),
             ],
+            changed: vec![],
         }
     );
     assert_eq!(
         report.to_string(),
         "a/z.md:1:1: link to ../code.txt#L1: line 1 does not contain \"gone\"\n\
          b.md:1:1: link to code.txt#L1: line 1 does not contain \"gone\"\n\
-         files: 3, code links: 3, problems: 2\n"
+         files: 3, code links: 3, problems: 2, changed: 0\n"
     );
 }
 
@@ -376,7 +406,8 @@ fn a_file_given_twice_is_counted_twice() {
     let root = temporary.path();
     write_tree_of_three_pages(root);
 
-    let report = check_files(root, &paths(&["b.md", "b.md"])).expect("the check succeeds");
+    let report =
+        check_files(root, &paths(&["b.md", "b.md"]), &UNRECORDED).expect("the check succeeds");
 
     assert_eq!(
         report,
@@ -387,6 +418,7 @@ fn a_file_given_twice_is_counted_twice() {
                 gone_problem("b.md", "code.txt#L1"),
                 gone_problem("b.md", "code.txt#L1"),
             ],
+            changed: vec![],
         }
     );
 }
@@ -398,7 +430,7 @@ fn a_target_may_be_outside_the_root() {
     write(&root.join("page.md"), "[`here`](../code.txt#L1)\n");
     write(&temporary.path().join("code.txt"), "here\n");
 
-    let report = check_files(&root, &paths(&["page.md"])).expect("the check succeeds");
+    let report = check_files(&root, &paths(&["page.md"]), &UNRECORDED).expect("the check succeeds");
 
     assert_eq!(report.links, 1);
     assert_eq!(report.problems, vec![]);
@@ -433,8 +465,8 @@ fn a_file_is_written_as_it_was_given() {
 
     let absolute = root.join("page.md");
     // `from_ref` views one value as a slice of one, with no copy.
-    let absolute_report =
-        check_files(root, std::slice::from_ref(&absolute)).expect("the check succeeds");
+    let absolute_report = check_files(root, std::slice::from_ref(&absolute), &UNRECORDED)
+        .expect("the check succeeds");
     // A file's text has `/` where the platform's separator is (docs/spec.md, "Running
     // it"); on Unix the separator is `/`, and the replacement changes nothing.
     let absolute_text = absolute
@@ -447,9 +479,265 @@ fn a_file_is_written_as_it_was_given() {
         vec![gone_problem(&absolute_text, "code.txt#L1")]
     );
 
-    let dotted_report = check_files(root, &paths(&["./page.md"])).expect("the check succeeds");
+    let dotted_report =
+        check_files(root, &paths(&["./page.md"]), &UNRECORDED).expect("the check succeeds");
     assert_eq!(
         dotted_report.problems,
         vec![gone_problem("./page.md", "code.txt#L1")]
     );
+}
+
+/// The text of the golden `moved.txt`: `waits` on lines 2 to 4, `twice` on lines 6 to 8.
+const MOVED: &str = include_str!("golden/code/moved.txt");
+
+/// The text of the golden `twins.txt`: `fn new() -> Self {` on lines 1 and 5.
+const TWINS: &str = include_str!("golden/code/twins.txt");
+
+/// The settings that require a record: those of `Options::default()`, written out.
+const REQUIRED: Options = Options {
+    name: NameRule::FirstLine,
+    records: Records::Required,
+};
+
+/// A problem at column 1 of `line` of `file`, for a link to `destination`.
+fn problem_at(file: &str, line: usize, destination: &str, kind: ProblemKind) -> Problem {
+    Problem {
+        file: file.to_string(),
+        line,
+        column: 1,
+        destination: destination.to_string(),
+        kind,
+    }
+}
+
+#[test]
+fn a_report_keeps_problems_and_changed_links_apart() {
+    // docs/spec.md, "Running it": the problems, in the files' order and then the links', and then
+    // the changed links, in the same order. Each page has a changed link and one with no record,
+    // in opposite orders, and the pages are given against their sorted order.
+    let temporary = temporary_directory();
+    let root = temporary.path();
+    write(&root.join("code/moved.txt"), MOVED);
+    write(&root.join("code/twins.txt"), TWINS);
+    // Line 1: lines 2 to 4 hash to `c273420e`, not `860bc816`, and no other line has the first
+    // hash, so there is no exact candidate.
+    write(
+        &root.join("a.md"),
+        "[`waits`](code/moved.txt#L2-L4 \"335f556c 860bc816\")\n\
+         [`waits`](code/moved.txt#L2-L4)\n",
+    );
+    // Line 2: lines 1 to 3 hash to `471c6995`, and lines 5 to 7, the recorded ones, to `afa4a294`.
+    // Its link is after `see `, at column 5, so that a changed link's column is its own.
+    write(
+        &root.join("b.md"),
+        "[`new`](code/twins.txt#L1-L3)\n\
+         see [`new`](code/twins.txt#L1-L3 \"a400fd2c afa4a294\")\n",
+    );
+
+    let report =
+        check_files(root, &paths(&["b.md", "a.md"]), &REQUIRED).expect("the check succeeds");
+
+    assert_eq!(
+        report,
+        Report {
+            files: 2,
+            links: 4,
+            problems: vec![
+                problem_at("b.md", 1, "code/twins.txt#L1-L3", ProblemKind::Unrecorded),
+                problem_at("a.md", 2, "code/moved.txt#L2-L4", ProblemKind::Unrecorded),
+            ],
+            changed: vec![
+                Changed {
+                    file: "b.md".to_string(),
+                    line: 2,
+                    column: 5,
+                    destination: "code/twins.txt#L1-L3".to_string(),
+                    first: 1,
+                    last: 3,
+                    found: vec![5],
+                },
+                Changed {
+                    file: "a.md".to_string(),
+                    line: 1,
+                    column: 1,
+                    destination: "code/moved.txt#L2-L4".to_string(),
+                    first: 2,
+                    last: 4,
+                    found: vec![],
+                },
+            ],
+        }
+    );
+}
+
+#[test]
+fn the_name_rule_off_reads_no_text() {
+    // docs/spec.md, "The problems": rows 3, 4 and 10 are never given with the name rule `off`.
+    // Each link is into line 3 of `moved.txt`, `rows.len()`, with that line's record.
+    let temporary = temporary_directory();
+    let root = temporary.path();
+    write(&root.join("moved.txt"), MOVED);
+    write(
+        &root.join("page.md"),
+        "[the loop](moved.txt#L3 \"2c59b1ee\")\n\
+         [`()`](moved.txt#L3 \"2c59b1ee\")\n\
+         [`waits`](moved.txt#L3 \"2c59b1ee\")\n",
+    );
+    let files = paths(&["page.md"]);
+
+    let named = check_files(
+        root,
+        &files,
+        &Options {
+            name: NameRule::FirstLine,
+            records: Records::Optional,
+        },
+    )
+    .expect("the check succeeds");
+    assert_eq!(
+        named.problems,
+        vec![
+            problem_at("page.md", 1, "moved.txt#L3", ProblemKind::TextNotCode),
+            problem_at("page.md", 2, "moved.txt#L3", ProblemKind::EmptyName),
+            problem_at(
+                "page.md",
+                3,
+                "moved.txt#L3",
+                ProblemKind::NameNotOnLine {
+                    line: 3,
+                    name: "waits".to_string(),
+                    found: vec![1, 2, 7],
+                },
+            ),
+        ]
+    );
+
+    let unnamed = check_files(
+        root,
+        &files,
+        &Options {
+            name: NameRule::Off,
+            records: Records::Optional,
+        },
+    )
+    .expect("the check succeeds");
+    assert_eq!(
+        unnamed,
+        Report {
+            files: 1,
+            links: 3,
+            problems: vec![],
+            changed: vec![],
+        }
+    );
+}
+
+#[test]
+fn optional_records_ask_for_none() {
+    // docs/spec.md, "The problems", row 11, and "The settings": records are required by default,
+    // and `REQUIRED` is that default written out.
+    assert_eq!(Options::default(), REQUIRED);
+    let temporary = temporary_directory();
+    let root = temporary.path();
+    write(&root.join("moved.txt"), MOVED);
+    write(&root.join("page.md"), "[`waits`](moved.txt#L2-L4)\n");
+    let files = paths(&["page.md"]);
+
+    let required = check_files(root, &files, &REQUIRED).expect("the check succeeds");
+    assert_eq!(
+        required.problems,
+        vec![problem_at(
+            "page.md",
+            1,
+            "moved.txt#L2-L4",
+            ProblemKind::Unrecorded
+        )]
+    );
+
+    let optional = check_files(root, &files, &UNRECORDED).expect("the check succeeds");
+    assert_eq!(optional.problems, vec![]);
+    assert_eq!(optional.changed, vec![]);
+}
+
+#[test]
+fn the_display_of_the_new_kinds() {
+    // docs/spec.md, "The problems" and "Changed links": each message, written out.
+    let drifted = |found: Vec<usize>| ProblemKind::Drifted { line: 7, found }.to_string();
+    let past_end = |found: Vec<usize>| {
+        ProblemKind::PastEnd {
+            line: 9,
+            count: 8,
+            found,
+        }
+        .to_string()
+    };
+    let changed = |found: Vec<usize>| {
+        Changed {
+            file: "page.md".to_string(),
+            line: 3,
+            column: 5,
+            destination: "code.txt#L1-L3".to_string(),
+            first: 1,
+            last: 3,
+            found,
+        }
+        .to_string()
+    };
+    let cases = [
+        (
+            ProblemKind::BadRecord.to_string(),
+            "the link's title is not its record",
+        ),
+        (
+            ProblemKind::Unrecorded.to_string(),
+            "the link has no record",
+        ),
+        (drifted(vec![]), "line 7 no longer holds the recorded text"),
+        (
+            drifted(vec![2]),
+            "line 7 no longer holds the recorded text; it is on line 2",
+        ),
+        (
+            drifted(vec![2, 9, 12]),
+            "line 7 no longer holds the recorded text; it is on lines 2, 9, 12",
+        ),
+        // The three nearest to line 7 are 10, 3 and 2, at 3, 4 and 5 lines from it.
+        (
+            drifted(vec![1, 2, 3, 10, 20]),
+            "line 7 no longer holds the recorded text; it is on lines 2, 3, 10 and 2 more",
+        ),
+        // 5 and 9 are two lines from line 7; of 4 and 10, three lines from it, the lower is the
+        // nearer.
+        (
+            drifted(vec![4, 5, 9, 10]),
+            "line 7 no longer holds the recorded text; it is on lines 4, 5, 9 and 1 more",
+        ),
+        (past_end(vec![]), "line 9 is past the last line (8)"),
+        (
+            past_end(vec![2]),
+            "line 9 is past the last line (8); the recorded text is on line 2",
+        ),
+        // The three nearest to line 9 are 4, 3 and 2.
+        (
+            past_end(vec![1, 2, 3, 4]),
+            "line 9 is past the last line (8); the recorded text is on lines 2, 3, 4 and 1 more",
+        ),
+        (
+            changed(vec![]),
+            "page.md:3:5: link to code.txt#L1-L3: lines 1-3 have changed since they were recorded",
+        ),
+        (
+            changed(vec![5]),
+            "page.md:3:5: link to code.txt#L1-L3: lines 1-3 have changed since they were recorded; \
+             the recorded lines are at line 5",
+        ),
+        (
+            changed(vec![5, 9]),
+            "page.md:3:5: link to code.txt#L1-L3: lines 1-3 have changed since they were recorded; \
+             the recorded lines are at lines 5, 9",
+        ),
+    ];
+    for (text, expected) in cases {
+        assert_eq!(text, expected);
+    }
 }

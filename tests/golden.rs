@@ -6,10 +6,14 @@
 //! `tests/golden/code/`. A case's extension is not `md`, so that rumdl and the check run on the
 //! repository pass it by. A new case is a new pair of files; no Rust changes. The `tryfn` crate
 //! walks the directory and compares the texts.
+//!
+//! A case is checked under the settings of its top directory: `valid/` and `errors/` without
+//! requiring records, `records/` with the defaults, and `unnamed/` with the name rule off
+//! (docs/dev/testing.md). A case under any other directory panics, naming it.
 
 use std::path::{Path, PathBuf};
 
-use doclinks::check_files;
+use doclinks::{NameRule, Options, Records, check_files};
 
 /// The root of the golden cases, and of the paths their links name.
 const GOLDEN_ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden");
@@ -59,15 +63,43 @@ fn setup(input: PathBuf) -> tryfn::Case {
     }
 }
 
+/// The settings the cases under `file`'s top directory are checked under.
+///
+/// # Panics
+///
+/// If that directory is not one of `valid`, `errors`, `records` and `unnamed`.
+fn options_of(file: &Path) -> Options {
+    let top = file
+        .components()
+        .next()
+        .map(|part| part.as_os_str().to_string_lossy());
+    match top.as_deref() {
+        Some("valid" | "errors") => Options {
+            name: NameRule::FirstLine,
+            records: Records::Optional,
+        },
+        Some("records") => Options {
+            name: NameRule::FirstLine,
+            records: Records::Required,
+        },
+        Some("unnamed") => Options {
+            name: NameRule::Off,
+            records: Records::Required,
+        },
+        _ => panic!("{} is under no directory of settings", file.display()),
+    }
+}
+
 /// What `input` gives: the text of the report of `check_files` on the one file `input`, relative
-/// to [`GOLDEN_ROOT`].
+/// to [`GOLDEN_ROOT`], under the settings of its top directory.
 ///
 /// # Errors
 ///
 /// The text of the check's error, if it gives one.
 fn test(input: &Path) -> Result<String, String> {
     let file = below_root(input).to_path_buf();
-    match check_files(Path::new(GOLDEN_ROOT), &[file]) {
+    let options = options_of(&file);
+    match check_files(Path::new(GOLDEN_ROOT), &[file], &options) {
         Ok(report) => Ok(report.to_string()),
         Err(error) => Err(error.to_string()),
     }

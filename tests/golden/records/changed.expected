@@ -1,0 +1,4 @@
+records/changed.case:1:1: link to ../code/moved.txt#L2-L4: lines 2-4 have changed since they were recorded
+records/changed.case:2:1: link to ../code/twins.txt#L1-L3: lines 1-3 have changed since they were recorded; the recorded lines are at line 5
+records/changed.case:3:1: link to ../code/twins.txt#L5-L7: lines 5-7 have changed since they were recorded
+files: 1, code links: 3, problems: 0, changed: 3

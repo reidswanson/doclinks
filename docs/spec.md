@@ -33,6 +33,7 @@ And a link to a range of lines:
 - A path is relative to the page's directory, or, when it starts with one `/`, to the root the check runs on, a repository's top.
   It may go through `..`, and may name a file outside the root.
 - A file's lines are split at `\n`; a `\r` before the `\n` is dropped, a last line without a `\n` counts, and an empty file has no lines.
+  A byte order mark, U+FEFF, at the start of the file is dropped before it is split, so a file that holds only one has no lines.
 
 The **name** is the code span's text, with one trailing `()` dropped, and then, if it holds `::`, only what follows the last `::`:
 
@@ -64,7 +65,7 @@ It is written as eight hexadecimal digits, in lower case, with leading zeros.
 - **A range's hash** is the hash of its lines' texts, joined with nothing between them.
 
 So a line's hash does not change when it is re-indented, and a range's does not change when its lines are re-indented or broken at other places.
-The lines are those of [the form](#the-form): split at `\n`, a `\r` before it dropped.
+The lines are those of [the form](#the-form): split at `\n`, a `\r` before it dropped, and a byte order mark at the file's start dropped first, so that an editor that adds or drops one does not change line 1's hash.
 
 A code link's **title** is the title of the link as the Markdown parser gives it, the empty text when it has none.
 A link **covers one line** when its range's first and last lines are the same, as `#L8` and `#L8-L8` both do.

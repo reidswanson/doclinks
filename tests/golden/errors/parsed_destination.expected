@@ -1,4 +1,4 @@
 errors/parsed_destination.case:1:1: link to ../code/with space.txt#L2: line 2 is past the last line (1)
 errors/parsed_destination.case:2:1: link to ../code/sample.rs.txt#L4: line 4 does not contain "Table"; it is on lines 3, 7, 13
 errors/parsed_destination.case:3:1: link to ../code/sample.rs.txt#L4: line 4 does not contain "Table"; it is on lines 3, 7, 13
-files: 1, code links: 3, problems: 3
+files: 1, code links: 3, problems: 3, changed: 0

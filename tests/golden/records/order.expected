@@ -1,0 +1,10 @@
+records/order.case:1:1: link to ../code/absent.txt#L2: the link's title is not its record
+records/order.case:2:1: link to ../code/moved.txt#L2: the link's text names no item
+records/order.case:3:1: link to ../code/moved.txt#L2: line 2 no longer holds the recorded text; it is on line 6
+records/order.case:4:1: link to ../code/moved.txt#L2: line 2 does not contain "twice"; it is on line 6
+records/order.case:5:1: link to ../code/moved.txt#L9: line 9 is past the last line (8); the recorded text is on line 2
+records/order.case:6:1: link to ../code/moved.txt#L7-L9: line 9 is past the last line (8); the recorded text is on line 2
+records/order.case:7:1: link to ../code/moved.txt#L2-L9: line 9 is past the last line (8)
+records/order.case:8:1: link to ../code/moved.txt#L2: line 2 does not contain "twice"; it is on line 6
+records/order.case:9:1: link to ../code/twins.txt#L5-L8: line 8 is past the last line (7)
+files: 1, code links: 9, problems: 9, changed: 0

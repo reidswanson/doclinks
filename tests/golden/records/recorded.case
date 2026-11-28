@@ -1,0 +1,9 @@
+[`waits`](../code/moved.txt#L2-L4 "335f556c c273420e")
+[`twice`](../code/moved.txt#L6 "f0867fca")
+[`twice`](../code/moved.txt#L6-L6 "f0867fca")
+[`waits`](../code/spaced.txt#L1-L4 "335f556c c273420e")
+[`twice`](../code/moved.txt#L6 'f0867fca')
+[`twice`](../code/moved.txt#L6 "&#x66;0867fca")
+[`twice`][recorded]
+
+[recorded]: ../code/moved.txt#L6 "f0867fca"

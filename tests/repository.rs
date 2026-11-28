@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use doclinks::{check_tree, markdown_files};
+use doclinks::{Options, check_tree, markdown_files};
 
 /// The repository's top, which is the crate's.
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
@@ -20,6 +20,7 @@ fn the_repository_has_no_bad_link() {
             "the walk finds {page}; it found {files:?}"
         );
     }
-    let report = check_tree(root).expect("the repository's pages can be checked");
+    let report =
+        check_tree(root, &Options::default()).expect("the repository's pages can be checked");
     assert!(report.problems.is_empty(), "{report}");
 }

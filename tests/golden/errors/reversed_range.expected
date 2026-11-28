@@ -1,3 +1,3 @@
 errors/reversed_range.case:1:1: link to ../code/sample.rs.txt#L10-L8: the range ends before it starts
 errors/reversed_range.case:2:1: link to ../code/sample.rs.txt#L8-L7: the range ends before it starts
-files: 1, code links: 2, problems: 2
+files: 1, code links: 2, problems: 2, changed: 0

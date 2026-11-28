@@ -1,5 +1,5 @@
 //! `doclinks`: checks that links from Markdown pages to lines of code still point at the
-//! items they name (docs/spec.md, "Running it").
+//! lines they were written for (docs/spec.md, "Running it").
 //!
 //! `doclinks [--root <dir>] [<file>...]` checks each `<file>`, a path relative to the root,
 //! or every Markdown file under the root when none is given. The root is `.` without `--root`.
@@ -10,10 +10,18 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use doclinks::{check_files, check_tree};
+use doclinks::{NameRule, Options, Records, check_files, check_tree};
 
 /// The usage line, without its `\n`.
 const USAGE: &str = "usage: doclinks [--root <dir>] [<file>...]";
+
+/// The settings the command checks under, until it reads them from the root's `doclinks.toml`:
+/// those of 0.1.0, which required no record. Piece 05 replaces this constant with
+/// `Options::load`.
+const OPTIONS: Options = Options {
+    name: NameRule::FirstLine,
+    records: Records::Optional,
+};
 
 /// What the arguments ask for.
 enum Request {
@@ -94,9 +102,9 @@ fn print_usage_error(problem: &str) -> ExitCode {
 /// problem, 1 with any, and 2 on an error.
 fn check(root: &Path, files: &[PathBuf]) -> ExitCode {
     let result = if files.is_empty() {
-        check_tree(root)
+        check_tree(root, &OPTIONS)
     } else {
-        check_files(root, files)
+        check_files(root, files, &OPTIONS)
     };
     match result {
         Ok(report) => {

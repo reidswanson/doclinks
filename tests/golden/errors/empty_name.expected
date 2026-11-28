@@ -1,3 +1,3 @@
 errors/empty_name.case:1:1: link to ../code/sample.rs.txt#L3: the link's text names no item
 errors/empty_name.case:2:1: link to ../code/sample.rs.txt#L3: the link's text names no item
-files: 1, code links: 2, problems: 2
+files: 1, code links: 2, problems: 2, changed: 0

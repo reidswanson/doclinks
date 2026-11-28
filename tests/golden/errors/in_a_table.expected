@@ -1,2 +1,2 @@
 errors/in_a_table.case:3:15: link to ../code/sample.rs.txt#L3: line 3 does not contain "Table | rows"
-files: 1, code links: 1, problems: 1
+files: 1, code links: 1, problems: 1, changed: 0
