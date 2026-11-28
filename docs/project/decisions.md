@@ -6,6 +6,80 @@ Choices where there were significant alternatives, newest first.
 Each records what was decided and why, so it isn't reopened by accident.
 Open work is in [roadmap.md](roadmap.md).
 
+## 2026-11-27: An edit to a page is checked by reading the page again
+
+- **Decided:** each edit is kept only if the page then gives the same links, with the one change meant.
+- **Why:** a link's source can be written in ways the edit does not foresee, with escapes, character references or an empty title; reading the result is one rule that covers all of them, and the worst case is a link left as it was.
+- **Costs:** a page is parsed once for each edit.
+- **Alternatives:** a parser of link sources of our own, which would have to match the Markdown parser's in every corner.
+
+## 2026-11-27: Fix takes the candidate whose lines are the recorded ones
+
+- **Decided:** of the lines that hold a link's recorded first line, fix moves the link to the one whose range has the recorded hash, when there is exactly one; to the only candidate, when none is exact, and lists that move as changed; and nowhere otherwise.
+  A link that is not rewritten is listed with the fragment or the record it should have.
+  Fix makes no changed move, and no move of a link to one line, onto a line where another link of the page to the same file already starts, and it leaves a changed link whose recorded lines stand whole elsewhere, which the check's note names.
+- **Why:** a first line such as `}` or `fn new() -> Self {` occurs more than once in a file, and with the name rule off most links start on such a line; the range's hash tells the occurrences apart.
+  A move to lines that are not the recorded ones may be to another item, so it is marked where it is listed, and the check then notes the link as changed.
+  A reference link is written by hand, and nothing else prints its record.
+  `subexpectations` links two functions `top` of one file whose first lines are the same text: without the rule on a taken line, an edit to either signature would move its link onto the other.
+  Recorded lines that stand whole elsewhere may be a copy made on purpose, so the link is noted and not moved.
+  A link to one line has no range's hash, so each of its candidates is exact, and the rule on a taken line is the only thing that tells its item from another with the same first line.
+- **Costs:** a link with one inexact candidate that no link of its page starts on is still moved, and is wrong when the item's first line was edited and another item has the old one; the mark and the changed note are what show it.
+  A link to one line in the same case is moved with no mark and no note, since its one hash then matches.
+  A page half fixed by hand, with one of two links to the same line already moved, keeps the other where it is; two spellings of one path, as `a.rs` and `./a.rs`, are not seen as one file.
+- **Alternatives:** the first line alone, which refuses every repeated line and marks no move; moving only to an exact candidate, which refuses a link whose code moved and was edited, the usual case after real work.
+
+## 2026-11-27: `--record` takes a page or a line of one, and refuses a link that moved
+
+- **Decided:** `--record` needs a file; it records every link of the page that can be, or, given `page.md:<line>`, the links that start on that line, and it leaves a link whose recorded text is on another line; it takes a record of the other form as no record, lists what each link was, and finds a line with no link in any target before it writes a page.
+- **Why:** a page is what a review rereads, so it is the unit recorded there; recording everything at once is the reflex to avoid.
+  A line is for the edit of an item's first line, which fails the check at once: recording the page for it would clear the page's other changed links unread, in the middle of ordinary work.
+  A link that moved must be put on its lines first, or the record would be of the wrong ones.
+  A fragment edited from a line to a range leaves a title of the other form, which is no reason to make the writer delete it.
+  The listing says which links were drifted, since those are the ones that may now be on other code; a mistyped line is the likeliest mistake, and it should not leave pages rewritten and unlisted.
+- **Costs:** a page whose name ends in `:` and digits can't be recorded whole; the line is the link's, which the report prints, and not the code's; a link that record refuses and that is right where it stands is recorded only by deleting its title first.
+- **Alternatives:** pages only, which makes a signature's edit cost the page's notices; recording the whole tree; naming a link by its destination, which need not be unique in a page.
+
+## 2026-11-27: The settings are a file of two keys
+
+- **Decided:** `doclinks.toml` at the root, with `name` and `records`; the command has no option for either.
+- **Why:** the command run by hand and the project's test must agree without anyone repeating options; `name = "off"` lets a project link into a function's body, as `subexpectations` does; `records = "optional"` is 0.1.0's check, for a project that is still recording.
+- **Costs:** two dependencies, `toml` and `serde`.
+- **Alternatives:** options on the command line only, which the test and the hand would each have to repeat; a parser of our own for two keys, which is more code to test than the dependency saves; carrying the nearest-item rule over as a third value of `name`, Rust only, for a drift the record already catches.
+
+## 2026-11-27: The hash is FNV-1a over the text without its whitespace, in 32 bits
+
+- **Decided:** as [the specification](../spec.md#the-record) says: the 32-bit FNV-1a hash of a text's UTF-8 bytes, with every whitespace character removed first, written as eight lower-case hexadecimal digits; a range's hash is that of its lines joined with nothing between them.
+- **Why:** dropping whitespace makes a re-indent or a rewrap no change, in any language; FNV-1a is ten lines with no dependency, and nothing here needs a hash that resists an attacker; eight digits make a false candidate, and so a wrong fix, one in four thousand million a line.
+- **Costs:** an edit that only joins or splits words, as `a b` to `ab`, is not seen; `rustfmt` adds a comma when it breaks a list over lines, which is a change.
+- **Alternatives:** four digits, which a two-thousand-line file gives a false candidate three times in a hundred; SHA-256 cut short, a dependency for no gain; comparing token by token, which needs each language's lexer.
+
+## 2026-11-27: A drift is a problem, and a change is a note
+
+- **Decided:** a first line that lost its text fails the check; lines edited under a first line that kept its text are reported and fail only under `--strict`; and a link with a record is looked at for a drift before its name.
+- **Why:** one failure for both would fail a commit on every edit inside a linked function, and recording would become a reflex.
+  The reread belongs at a review, once; the drift is cheap to fix at once, and mostly by `--fix`.
+  The drift comes before the name because the record knows the one line the text went to, where the name is on every line that calls the item; a line past the end names that line too.
+- **Costs:** between reviews a page may describe code that has changed; an edit to an item's first line, its signature, fails the commit until the link is recorded again.
+- **Alternatives:** failing on any change; never failing on a change, with nothing to run at a review.
+
+## 2026-11-27: A link carries a record of what it pointed at
+
+- **Decided:** a link's title holds the hash of its first line and, for a range, of its lines; the check compares them with the file.
+- **Why:** a rule that reads only the code as it is can't tell a link that is right from one that landed on a line that passes.
+  The name rule passes a link left on a doc comment that names the item; the nearest-item rule of `subexpectations` passes a drift inside the item.
+  A record catches both, and a range's end, in any language.
+  It supersedes two things of the entry of 2026-11-22: that the command never rewrites a page, and its alternative "a copy of the line's text in the link", which a hash makes short.
+  A wrong guess no longer reads as a checked link, since fix moves a link only to the recorded text.
+- **Costs:** the tool rewrites pages; a page's source carries the hashes, and GitHub shows them when a link is hovered over; a link can't have a title of its own.
+  A record is hashes, so a changed note says that a link's lines differ and not how: the reader has the code as it is, and `git log -L` for what it was.
+  A title belongs to the lines it was recorded on, so a link pointed elsewhere by hand must lose its title first.
+- **Alternatives:**
+  - A lock file beside the pages: nothing in the page, but entries must be matched to links across edits, pruned, and renamed with pages, and a re-recorded link shows in another file's diff.
+  - Marker comments in the code: they survive moves, and clutter the code, and the pages still need line numbers for GitHub.
+  - Git as the memory, mapping lines forward from the commit that last touched the link: no stored state, but it needs the whole history, which a shallow CI clone and the mutation tool's copies lack.
+  - Parsing each language to find the item: it fixes the nearest-item rule's regular expression, not the drift inside an item.
+
 ## 2026-11-27: The check is a repository of its own, used by a pinned tag
 
 - **Decided:** `doclinks` is a public repository holding one crate, a library and a command; a project depends on a tag of it, as a git dev-dependency or an installed command.
