@@ -479,6 +479,17 @@ fn fix_rewrites_each_row() {
             actions: Vec::new(),
             report: None,
         },
+        // Row 67's page, the first link's title a record of the other form, whose first hash is
+        // not line 6's: it is no record either, so the link takes its line and is not read as
+        // one that is off its record.
+        FixRow {
+            number: 68,
+            page: "[`twice`](code.txt#L6 \"335f556c c273420e\")\n\
+                   [`waits`](code.txt#L7 \"f0867fca\")\n",
+            after: None,
+            actions: Vec::new(),
+            report: None,
+        },
         // Row 36's link, under a link with no title that starts on its one candidate: a link
         // takes a line whether or not it has a record.
         FixRow {

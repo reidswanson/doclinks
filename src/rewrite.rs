@@ -350,7 +350,7 @@ fn fix_action(
     };
     // A move to an exact candidate of a range is made whether its line is taken or not: its
     // range's hash already says that its lines are the recorded ones.
-    if (range.covers_one_line() || changed) && is_taken(links, index, candidate, &target_lines) {
+    if (range.covers_one_line() || changed) && is_taken(links, index, candidate, record.first) {
         return Ok(None);
     }
     let fragment = if link.fragment.contains('-') {
@@ -361,14 +361,14 @@ fn fix_action(
     Ok(Some(Action::Moved { fragment, changed }))
 }
 
-/// Whether `candidate`, a line of `target_lines`, is taken for the link `links[index]`: another of
-/// `links`, to which rows 1 and 2 of the problems do not apply, has the same path as text, starts
-/// on that line, and stands there, having no record or one whose first hash is that line's
-/// (docs/spec.md, "Fix"). A link that is itself off its record there takes no line: it has moved
-/// too, or is a problem of its own.
-fn is_taken(links: &[CodeLink], index: usize, candidate: usize, target_lines: &[&str]) -> bool {
+/// Whether `candidate` is taken for the link `links[index]`, whose record's first hash is `first`:
+/// another of `links`, to which rows 1 and 2 of the problems do not apply, has the same path as
+/// text, starts on that line, and stands there, having no record or one whose first hash is that
+/// line's (docs/spec.md, "Fix"). That line's hash is `first`, since a candidate is a line that
+/// holds the recorded text. A link that is itself off its record there takes no line: it has
+/// moved too, or is a problem of its own.
+fn is_taken(links: &[CodeLink], index: usize, candidate: usize, first: u32) -> bool {
     let path = &links[index].path;
-    let line_hash = hash(target_lines[candidate - 1]);
     links.iter().enumerate().any(|(other_index, other)| {
         other_index != index
             && other.path == *path
@@ -378,7 +378,7 @@ fn is_taken(links: &[CodeLink], index: usize, candidate: usize, target_lines: &[
                     && read_record(&other.title, &range)
                         .ok()
                         .flatten()
-                        .is_none_or(|record| record.first == line_hash)
+                        .is_none_or(|record| record.first == first)
             })
     })
 }

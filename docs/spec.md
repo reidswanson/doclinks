@@ -352,7 +352,7 @@ That candidate is `c`, and the move is **changed** when `c` is not exact.
 A candidate `c` is **taken** when another code link of the page, one to which rows 1 and 2 of the problems do not apply, has a path that is the same text as the link's and `c` as its first line, and **stands** there: it has no record, or its record's first hash is the hash of line `c`.
 A title that is not a record of its link's form is no record.
 It is judged on the page as it was read, before any link of it is rewritten.
-A link that starts on line `c` and is off its record there takes no line: its own code has moved, or it is a problem of its own, so links that moved together are all put back by one run, and two that changed places are both moved.
+A link that starts on line `c` and is off its record there takes no line: its own code has moved, or it is a problem of its own, so links with records that moved together are all put back by one run, and two that changed places are both moved.
 A move that is changed may be to another item's lines, and a link that already stands there says that it is.
 So may the move of a link that covers one line: each of its candidates is exact, with no range's hash to tell one line from another that has the same text.
 A move to an exact candidate of a link that does not cover one line is made whether its line is taken or not.
