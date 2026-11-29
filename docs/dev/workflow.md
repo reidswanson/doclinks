@@ -48,7 +48,7 @@ After writing a plan to its directory, stop and ask for instructions.
 A plan is reviewed before it is approved, since every piece builds from it and a fault in it reaches all of them.
 
 1. **Reviews of the plan,** each in a session of its own that has not read its author's reasoning: as many as the user wants, by a model of any tier, the last by a frontier model.
-   Each reads the whole plan and writes numbered findings to its `review.md`.
+   Each reads the whole plan and writes numbered findings, each with its fix, to its `review.md`.
 2. **The user decides each finding:** to fix, or declined with its reason, marked in `review.md`.
 3. **A frontier session revises the plan** where it stands.
 4. **The review is repeated** when its fixes were serious; the user decides when to stop, the last review is a frontier one, and the plan is approved once its findings are closed.
@@ -153,6 +153,7 @@ The rules of the cycle:
   The session reports it, and a frontier session corrects the plan, as [Plans](#plans) says, before the step goes on.
 - **Every review is a full review**, written into the piece file's "Reviews".
   The first review of the tests and of the implementation also checks the plain things: every case of the test specification is there, nothing outside the piece's files changed, the checks pass, and an implementation commit touched no test.
+- **Every finding comes with a fix,** in every review, of a plan or of a piece: at least one, and with more than one, which the reviewer would take and why.
 - **A review round is repeated** when the last one found something serious; the user decides when to stop.
 - **A piece with no code** (docs, records, configuration) is written, reviewed once and revised.
 
@@ -162,7 +163,7 @@ A plan of more than one piece ends with a review of the plan as a whole, before 
 Each piece's reviews saw one piece; this one sees what the pieces add up to.
 
 1. **Reviews of the plan,** each in a session of its own, once every piece is Done and squashed into the feature branch: as many as the user wants, by a model of any tier, the last by a frontier model.
-   Each reads `README.md`, `design.md` and the feature branch's whole change against `main`, and writes numbered findings to the plan's `review.md`.
+   Each reads `README.md`, `design.md` and the feature branch's whole change against `main`, and writes numbered findings, each with its fix, to the plan's `review.md`.
 2. **The user decides each finding:** to fix, or declined with its reason, marked in `review.md`.
 3. **Each fix is a new numbered piece**, built with [the cycle for a piece](#the-cycle-for-a-piece).
 4. **The review is repeated** when its fixes were serious; the user decides when to stop, the last review is a frontier one, and the plan is merged once its findings are closed.

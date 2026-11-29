@@ -65,4 +65,3 @@ When asked to review implementation or test code, unless explicitly asked not to
 - Verify that the implementation matches `docs/spec.md` and the plan, and say whether the specification was the right way to solve the problem, now that the code can be seen.
 - Look for every bug.
 - Check the page against the code and assume neither is right.
-- For each issue, suggest at least one fix; with more than one, say which and why.
