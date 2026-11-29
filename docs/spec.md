@@ -127,6 +127,7 @@ Each code link gives at most one problem: the first of these that applies, in th
 | 9 | the link has a record, and its first line's hash is not the record's first hash | `line {line} no longer holds the recorded text{hint}` |
 | 10 | the first line of the link does not hold the name; never with the name rule `off` | `line {line} does not contain "{name}"{hint}` |
 | 11 | the link has no record, and records are `required` | `the link has no record` |
+| 12 | the link's range hash is not its range's hash, and the link has an exact candidate (below) | `lines {first}-{last} have changed since they were recorded{hint}` |
 
 A drift is looked for before the name, so a link with a record that has moved off its item is reported with the one line its record knows, and not with every line that holds the name.
 Row 10 is left for a link with no record, and for a first line that has the recorded text and not the name.
@@ -160,16 +161,18 @@ A **candidate** of a link with a record is a line `c` of the file, other than th
 So with candidates on lines 2 and 9 and the link on line 7, the message of 9 is `line 7 no longer holds the recorded text; it is on lines 2, 9`.
 
 A candidate `c` is **exact** when the link covers one line, or when the hash of the lines `c` to `c + (last - first)` is the record's range hash.
-The hints of rows 8 and 9 are made from every candidate, exact or not; [fix](#fix) tells them apart, and so does a changed link's message (below).
+The hints of rows 8 and 9 are made from every candidate, exact or not; [fix](#fix) tells them apart, and row 12 is given for an exact one alone.
+
+In 12, `{first}` and `{last}` are the link's first and last lines, and `{hint}` is the hint of the link's exact candidates, with the lead-in `the recorded lines are at`, as in `lines 1-3 have changed since they were recorded; the recorded lines are at line 5`.
+The link's first line holds the recorded text, or row 9 would apply, and its recorded lines stand whole at another place, so the link may now be on another item's lines, as when code moved down by the distance between two items with the same first line.
+Fix does not move such a link, and record takes the lines it is on ([Fixing and recording](#fixing-and-recording)).
 
 ### Changed links
 
 A link with no problem is **changed** when it has a range hash and its range's hash is not that hash.
 It is not a problem.
-Its message is `lines {first}-{last} have changed since they were recorded{hint}`, with the link's first and last lines.
-`{hint}` is the hint of the link's exact candidates, with the lead-in `the recorded lines are at`, as in `lines 1-3 have changed since they were recorded; the recorded lines are at line 5`.
-With no exact candidate it is nothing.
-The hint says that the recorded lines stand whole at another place, so that the link may now be on another item's lines; fix does not move such a link ([Fix](#fix)).
+Its message is `lines {first}-{last} have changed since they were recorded`, with the link's first and last lines.
+A changed link has no exact candidate, since one would make it problem 12: its recorded lines stand whole nowhere, so they were edited where they are.
 
 A link that covers one line is never changed: its only hash is its first line's, and a difference there is problem 9.
 
@@ -355,7 +358,7 @@ The title is left as it is, so a link that moved with its lines intact is right 
 
 So of several lines that hold the first line's text, fix takes the one whose lines are the recorded ones, and takes none when two are or when none is.
 It does not act on a link whose first line still holds the recorded text and whose last line is past the end: the file got shorter under the link, and no other line is a better place for it.
-Nor does it act on a changed link with an exact candidate: the lines there may be a copy made on purpose, and the check's note names the line.
+Nor does it act on a link of problem 12, whose first line holds the recorded text while its recorded lines stand whole elsewhere: the lines there may be a copy made on purpose, so the check names the line, and the writer moves the link there by hand or records the lines it is on.
 A title belongs to the lines it was recorded on: a link whose fragment is pointed at other lines by hand, with its title left, has drifted, and fix moves it back to the recorded lines when they still stand.
 So a link is pointed elsewhere by hand with its title deleted, and then recorded ([Record](#record)).
 Fix reads no setting.
@@ -381,6 +384,7 @@ Record acts on a link in its target when all of these hold:
 It rewrites the link's title to its record now.
 What the link **was** is listed with it: **unrecorded** when its title was empty or a record of the other form, **changed** when it had a record with the first line's hash, and **drifted** otherwise.
 It acts whatever the `records` setting is.
+A link of problem 12 has a record with the first line's hash, so it is recorded where it stands, and listed as changed.
 It does not act on a link whose record has not the first line's hash and that has a candidate: that link has moved, and fix or a hand must put it right first.
 A link that record does not act on, and that is right where it stands, is recorded by deleting its title by hand and running record again.
 That is the way out for an item's first line that was edited where it stands while its old text is on another line of the file, for a link pointed at other lines by hand, and for a title that is no record of either form.
@@ -411,7 +415,7 @@ Every page is decided, and its edits made, before any page is written; then each
 So a page or a linked file that can't be read leaves every page as it was, and only a page that can't be written leaves the pages before it rewritten.
 A page is written only when at least one edit was kept; every byte outside the edits is as it was, line endings included.
 A page given twice, as two targets or as two files, is rewritten and listed twice, the second time as the first left it.
-Two paths are the same page when they name the same file, so `a.md` and `./a.md` are one page, and on Unix so are a symbolic link to a page and a hard link of it.
+Two paths are the same page when they name the same file, so `a.md`, `./a.md` and a symbolic link to it are one page, and on Unix so is a hard link of it.
 On other platforms two hard links of one file are two pages, and the last one written keeps only its own edits.
 No edit adds or removes a line of the page, so a later target's line is the line it was.
 
@@ -422,6 +426,7 @@ No edit adds or removes a line of the page, so a later target's line is the line
 - `doclinks --strict`, at a review: lists each link whose code changed, so that its prose is read again.
 - `doclinks --record <page>`, once the page's prose is right: records what its links point at now.
 - `doclinks --record <page>:<line>`, after an item's first line was edited where it stands: records the links that start on that line, a changed one among them, listed `, was changed`, and leaves the page's other changed links for the review.
+- `doclinks --record <page>:<line>`, when a link's recorded lines stand whole elsewhere and the link is right where it stands, the other lines being a copy: records the lines it is on.
 - `doclinks --record <page>:<line>`, after a link is written, or pointed at other lines by hand: a new link is written with no title, and a link pointed elsewhere has its old title deleted first.
 
 ## What it does not catch
@@ -440,7 +445,7 @@ No edit adds or removes a line of the page, so a later target's line is the line
 - **A link whose first line changed where it stands, while its code moved away,** with the name rule on and the name still on the old line, as on a doc comment: it is reported as drifted with no candidate, and `--record` would then record the old line.
 - **Two different texts with one hash,** about one pair in four thousand million.
 - **A link to one line that moved, where the old line now holds the same text,** as one `}` for another: the hash is the same, and nothing is reported.
-  It is likeliest with the name rule off; a range in the same case is noted as changed, with the line its recorded lines are at.
+  It is likeliest with the name rule off; a range in the same case is problem 12, which names the line its recorded lines are at.
 - **A link to one line whose line was edited where it stands, while one other line of the file has the old text:** `--fix` moves it to that line, as if the code had moved, unless another link of the page already starts there.
   A link to a range is safer, since its lines tell the two places apart.
 - **An edit to whitespace alone,** which the hash does not see.

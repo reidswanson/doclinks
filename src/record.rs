@@ -40,11 +40,6 @@ fn hash_digits(text: &str) -> Option<u32> {
     }
 }
 
-/// Whether a link over `range` covers one line.
-fn covers_one_line(range: &LineRange) -> bool {
-    range.first == range.last
-}
-
 /// A record's hashes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Record {
@@ -60,7 +55,7 @@ pub(crate) fn read_record(title: &str, range: &LineRange) -> Result<Option<Recor
     if title.is_empty() {
         return Ok(None);
     }
-    let record = if covers_one_line(range) {
+    let record = if range.covers_one_line() {
         hash_digits(title).map(|first| Record { first, range: None })
     } else {
         title.split_once(' ').and_then(|(first, range_hash)| {
@@ -77,7 +72,7 @@ pub(crate) fn read_record(title: &str, range: &LineRange) -> Result<Option<Recor
 pub(crate) fn record_now(lines: &[&str], range: &LineRange) -> Record {
     Record {
         first: hash(lines[range.first - 1]),
-        range: (!covers_one_line(range))
+        range: (!range.covers_one_line())
             .then(|| hash_of_lines(&lines[range.first - 1..range.last])),
     }
 }
@@ -102,18 +97,27 @@ pub(crate) fn is_exact(
     record: &Record,
     candidate: usize,
 ) -> bool {
-    if covers_one_line(range) {
+    if range.covers_one_line() {
         return true;
     }
     let last = candidate + (range.last - range.first);
     record.range == Some(hash_of_lines(&lines[candidate - 1..last]))
 }
 
+/// The exact candidates of a link over `range` with `record`, in rising order: where the recorded
+/// lines stand whole.
+pub(crate) fn exact_candidates(lines: &[&str], range: &LineRange, record: &Record) -> Vec<usize> {
+    candidates(lines, range, record.first)
+        .into_iter()
+        .filter(|&candidate| is_exact(lines, range, record, candidate))
+        .collect()
+}
+
 /// The first hash of `title` when it is a record of the other form for a link over `range`: two
 /// hashes with a space between them for a link that covers one line, or one hash for a link that
 /// does not (docs/spec.md, "The record"); `None` otherwise. Record alone reads it.
 pub(crate) fn other_form_first(title: &str, range: &LineRange) -> Option<u32> {
-    if covers_one_line(range) {
+    if range.covers_one_line() {
         let (first, range_hash) = title.split_once(' ')?;
         hash_digits(range_hash)?;
         hash_digits(first)

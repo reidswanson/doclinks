@@ -6,13 +6,13 @@
 use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 
 use crate::link::{CodeLink, code_links, contains_name, line_range, position, sought_name};
-use crate::record::{candidates, hash, is_exact, read_record, record_now};
+use crate::record::{candidates, exact_candidates, hash, read_record, record_now};
 use crate::{
     Changed, Error, NameRule, Options, Problem, ProblemKind, Records, Report, markdown_files,
 };
 
 /// What the check of one code link found.
-pub(crate) enum Verdict {
+enum Verdict {
     /// The link is right.
     Right,
     /// The link has this problem.
@@ -24,9 +24,61 @@ pub(crate) enum Verdict {
         first: usize,
         /// The last line the fragment names.
         last: usize,
-        /// The link's exact candidates, in rising order.
-        found: Vec<usize>,
     },
+}
+
+/// The name that `link`'s text asks for under `options`, or `None` with the name rule `off`,
+/// where the text is not looked at.
+///
+/// # Errors
+///
+/// The kind of row 3 or 4 of docs/spec.md, "The problems": the text is not one code span, or its
+/// name is empty.
+pub(crate) fn name_sought(link: &CodeLink, options: Options) -> Result<Option<&str>, ProblemKind> {
+    match (options.name, &link.code_text) {
+        (NameRule::Off, _) => Ok(None),
+        (NameRule::FirstLine, None) => Err(ProblemKind::TextNotCode),
+        (NameRule::FirstLine, Some(code_text)) => {
+            let name = sought_name(code_text);
+            if name.is_empty() {
+                Err(ProblemKind::EmptyName)
+            } else {
+                Ok(Some(name))
+            }
+        }
+    }
+}
+
+/// The text of the file that a code link's `path` names, found in the Markdown file `file`,
+/// without a byte order mark at its start, which is no part of line 1 (docs/spec.md, "The form");
+/// or the kind of row 6 or 7 of docs/spec.md, "The problems", when it is not a regular file or
+/// not UTF-8 text. Its lines are `str::lines`', which splits at `\n`, drops a `\r` before it, and
+/// counts a last line with no `\n`.
+///
+/// # Errors
+///
+/// [`Error::Read`] when the target is a regular file that can't be read.
+pub(crate) fn target_text(
+    root: &Path,
+    file: &Path,
+    path: &str,
+) -> Result<Result<String, ProblemKind>, Error> {
+    let target = target_path(root, file, path);
+    let is_regular_file = std::fs::metadata(&target).is_ok_and(|metadata| metadata.is_file());
+    if !is_regular_file {
+        return Ok(Err(ProblemKind::MissingFile));
+    }
+    let bytes = std::fs::read(&target).map_err(|source| Error::Read {
+        path: target,
+        source,
+    })?;
+    let Ok(text) = String::from_utf8(bytes) else {
+        return Ok(Err(ProblemKind::NotText));
+    };
+    Ok(Ok(match text.strip_prefix('\u{feff}') {
+        Some(without_mark) => without_mark.to_owned(),
+        None => text,
+    }))
 }
 
 /// What `link`, found in the Markdown file `file` (relative to `root`), is under `options`.
@@ -34,7 +86,7 @@ pub(crate) enum Verdict {
 /// # Errors
 ///
 /// [`Error::Read`] when the target is a regular file that can't be read.
-pub(crate) fn check_link(
+fn check_link(
     root: &Path,
     file: &Path,
     link: &CodeLink,
@@ -47,38 +99,18 @@ pub(crate) fn check_link(
         Ok(range) => range,
         Err(kind) => return problem(kind),
     };
-    // With the name rule `off`, the text is not looked at.
-    let name = match (options.name, &link.code_text) {
-        (NameRule::Off, _) => None,
-        (NameRule::FirstLine, None) => return problem(ProblemKind::TextNotCode),
-        (NameRule::FirstLine, Some(code_text)) => {
-            let name = sought_name(code_text);
-            if name.is_empty() {
-                return problem(ProblemKind::EmptyName);
-            }
-            Some(name)
-        }
+    let name = match name_sought(link, options) {
+        Ok(name) => name,
+        Err(kind) => return problem(kind),
     };
     let record = match read_record(&link.title, &range) {
         Ok(record) => record,
         Err(kind) => return problem(kind),
     };
-    let target = target_path(root, file, &link.path);
-    let is_regular_file = std::fs::metadata(&target).is_ok_and(|metadata| metadata.is_file());
-    if !is_regular_file {
-        return problem(ProblemKind::MissingFile);
-    }
-    let bytes = std::fs::read(&target).map_err(|source| Error::Read {
-        path: target,
-        source,
-    })?;
-    let Ok(text) = String::from_utf8(bytes) else {
-        return problem(ProblemKind::NotText);
+    let text = match target_text(root, file, &link.path)? {
+        Ok(text) => text,
+        Err(kind) => return problem(kind),
     };
-    // A byte order mark at the start is no part of line 1 (docs/spec.md, "The form"), so that one
-    // added or dropped by an editor leaves line 1's hash as it was.
-    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-    // `str::lines` splits at `\n`, drops a `\r` before it, and counts a last line with no `\n`.
     let lines: Vec<&str> = text.lines().collect();
     let count = lines.len();
     let first_line = lines.get(range.first - 1);
@@ -135,14 +167,19 @@ pub(crate) fn check_link(
     if record == record_now(&lines, &range) {
         return Ok(Verdict::Right);
     }
-    let exact = candidates(&lines, &range, record.first)
-        .into_iter()
-        .filter(|&candidate| is_exact(&lines, &range, &record, candidate))
-        .collect();
+    // Row 12: the lines are not the recorded ones, and the recorded ones stand whole elsewhere,
+    // so the link may be on another item's lines.
+    let exact = exact_candidates(&lines, &range, &record);
+    if !exact.is_empty() {
+        return problem(ProblemKind::RecordedElsewhere {
+            first: range.first,
+            last: range.last,
+            found: exact,
+        });
+    }
     Ok(Verdict::Changed {
         first: range.first,
         last: range.last,
-        found: exact,
     })
 }
 
@@ -209,14 +246,13 @@ pub fn check_files(root: &Path, files: &[PathBuf], options: &Options) -> Result<
                     destination: link.destination,
                     kind,
                 }),
-                Verdict::Changed { first, last, found } => report.changed.push(Changed {
+                Verdict::Changed { first, last } => report.changed.push(Changed {
                     file: file_text(file),
                     line,
                     column,
                     destination: link.destination,
                     first,
                     last,
-                    found,
                 }),
             }
         }

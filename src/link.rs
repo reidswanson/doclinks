@@ -186,6 +186,13 @@ pub(crate) struct LineRange {
     pub(crate) last: usize,
 }
 
+impl LineRange {
+    /// Whether the range covers one line, as `#L8` and `#L8-L8` both do.
+    pub(crate) fn covers_one_line(&self) -> bool {
+        self.first == self.last
+    }
+}
+
 /// The lines `fragment` names: `Err(BadFragment)` or `Err(ReversedRange)` otherwise.
 pub(crate) fn line_range(fragment: &str) -> Result<LineRange, ProblemKind> {
     let (first_text, last_text) = match fragment.split_once('-') {

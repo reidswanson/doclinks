@@ -6,6 +6,25 @@ Choices where there were significant alternatives, newest first.
 Each records what was decided and why, so it isn't reopened by accident.
 Open work is in [roadmap.md](roadmap.md).
 
+## 2026-11-28: Recorded lines that stand whole elsewhere are a problem
+
+- **Decided:** a link whose first line holds the recorded text, whose lines are not the recorded ones, and whose recorded lines stand whole at another place fails the check, with the line they are at; fix still does not move it, and record takes the lines it is on.
+  It supersedes the entry "A drift is a problem, and a change is a note" for such a link, which was a note, and the clause of "Fix takes the candidate whose lines are the recorded ones" that the check's note names the line.
+- **Why:** two items with the same first line are the case records were made for, and code that moves down by the distance between them leaves the second's link on the first's lines with its first hash still right.
+  As a note that passed the check, and after `--fix` both links pointed at the same lines.
+  The tool knows both that the lines are not the recorded ones and that the recorded ones are whole elsewhere, which is as sure a sign of a move as a drift's one candidate.
+- **Costs:** lines copied on purpose, with the original then edited, fail the commit until the link is recorded by its line; a changed link's line no longer has a hint, and `Changed` no field for one.
+- **Alternatives:** a note, as before, which only `--strict` fails; fix moving the link to its one exact candidate, which repairs the move with no hand and puts a link on a copy made on purpose, where it reads as a checked link.
+
+## 2026-11-28: Every page is decided before any is written, and a page is known by its file
+
+- **Decided:** fix and record decide every page, with its edits made in memory, before any page is written, and then write each edited page once.
+  Two paths are one page when they name the same file: on Unix by its device and inode, elsewhere by the path `std::fs::canonicalize` gives.
+- **Why:** a linked file that could not be read, met on a later page, left the earlier pages rewritten and unlisted; decided first, an error of reading leaves every page as it was.
+  A page given again is then no longer read back from disk, so `./a.md` after `a.md`, or a hard link of it, must be known as the page already edited, or its write would lose the first's edits.
+- **Costs:** every page of a run is held in memory; a page that can't be written still leaves the pages before it rewritten and unlisted; off Unix two hard links of one file are two pages, and the last one written keeps only its own edits.
+- **Alternatives:** returning the list of rewrites with the error, which changes the functions' signatures and leaves the pages half written; `same_file::Handle`, which knows a file on Windows too, and holds each page open, one descriptor for each page of a tree.
+
 ## 2026-11-27: An edit to a page is checked by reading the page again
 
 - **Decided:** each edit is kept only if the page then gives the same links, with the one change meant.

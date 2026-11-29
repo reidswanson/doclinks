@@ -1,0 +1,4 @@
+records/elsewhere.case:1:1: link to ../code/twins.txt#L1-L3: lines 1-3 have changed since they were recorded; the recorded lines are at line 5
+records/elsewhere.case:2:1: link to ../code/twins.txt#L1-L3: line 1 does not contain "twice"
+records/elsewhere.case:3:1: link to ../code/moved.txt#L2-L4: lines 2-4 have changed since they were recorded
+files: 1, code links: 3, problems: 2, changed: 1

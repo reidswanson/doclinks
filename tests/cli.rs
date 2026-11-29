@@ -349,6 +349,14 @@ fn a_changed_link_exits_zero() {
 }
 
 #[test]
+fn recorded_lines_elsewhere_exit_one() {
+    // docs/spec.md, "The problems", row 12: a problem, so the status is 1 without `--strict`.
+    let output = run(&["--root", GOLDEN, "records/elsewhere.case"]);
+    let expected = golden_text("records/elsewhere.expected");
+    assert_output(&output, "records/elsewhere.case", &expected, "", 1);
+}
+
+#[test]
 fn strict_makes_a_changed_link_exit_one() {
     let expected = golden_text("records/changed.expected");
     let cases: [&[&str]; 2] = [

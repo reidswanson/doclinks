@@ -5,10 +5,12 @@ use std::fmt;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use crate::check::{file_text, read_markdown, target_path};
-use crate::link::{CodeLink, code_links, contains_name, line_range, position, sought_name};
-use crate::record::{candidates, hash, is_exact, other_form_first, read_record, record_now};
-use crate::{Error, NameRule, Options, markdown_files};
+use crate::check::{file_text, name_sought, read_markdown, target_text};
+use crate::link::{CodeLink, code_links, contains_name, line_range, position};
+use crate::record::{
+    candidates, exact_candidates, hash, other_form_first, read_record, record_now,
+};
+use crate::{Error, Options, markdown_files};
 
 /// One link an operation acted on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,7 +69,7 @@ pub struct RecordTarget {
 }
 
 /// The rewrite's line without its `\n`: `{file}:{line}:{column}: link to {destination}: {action}`
-/// (docs/spec.md, "Fixing and recording").
+/// (docs/spec.md, "Running it").
 impl fmt::Display for Rewrite {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let Self {
@@ -308,38 +310,12 @@ fn line_of(markdown: &str, link: &CodeLink) -> usize {
     position(markdown, link.offset).0
 }
 
-/// The text of the file that a code link's `path` names, found in the page `page`, as the check
-/// reads it: without a byte order mark at its start (docs/spec.md, "The form"). `None` when it is
-/// not a regular file or not UTF-8 text, rows 6 and 7 of docs/spec.md, "The problems".
-///
-/// # Errors
-///
-/// [`Error::Read`] when the target is a regular file that can't be read, as for the check.
-fn target_text(root: &Path, page: &Path, path: &str) -> Result<Option<String>, Error> {
-    let target = target_path(root, page, path);
-    let is_regular_file = std::fs::metadata(&target).is_ok_and(|metadata| metadata.is_file());
-    if !is_regular_file {
-        return Ok(None);
-    }
-    let bytes = std::fs::read(&target).map_err(|source| Error::Read {
-        path: target,
-        source,
-    })?;
-    let Ok(text) = String::from_utf8(bytes) else {
-        return Ok(None);
-    };
-    Ok(Some(match text.strip_prefix('\u{feff}') {
-        Some(without_mark) => without_mark.to_owned(),
-        None => text,
-    }))
-}
-
 /// What fix does to the link `links[index]` of the page `page`, or `None` when it does not act
 /// on it (docs/spec.md, "Fix"). `links` are all the page's code links, as it was read.
 ///
 /// # Errors
 ///
-/// Those of [`target_text`].
+/// Those of [`target_text`](crate::check::target_text).
 fn fix_action(
     root: &Path,
     page: &Path,
@@ -355,7 +331,7 @@ fn fix_action(
         return Ok(None);
     };
     // Rows 6 and 7.
-    let Some(text) = target_text(root, page, &link.path)? else {
+    let Ok(text) = target_text(root, page, &link.path)? else {
         return Ok(None);
     };
     let target_lines: Vec<&str> = text.lines().collect();
@@ -366,11 +342,7 @@ fn fix_action(
         return Ok(None);
     }
     let found = candidates(&target_lines, &range, record.first);
-    let exact: Vec<usize> = found
-        .iter()
-        .copied()
-        .filter(|&candidate| is_exact(&target_lines, &range, &record, candidate))
-        .collect();
+    let exact = exact_candidates(&target_lines, &range, &record);
     let (candidate, changed) = match (exact.as_slice(), found.as_slice()) {
         (&[candidate], _) => (candidate, false),
         (&[], &[candidate]) => (candidate, true),
@@ -378,8 +350,7 @@ fn fix_action(
     };
     // A move to an exact candidate of a range is made whether its line is taken or not: its
     // range's hash already says that its lines are the recorded ones.
-    let covers_one_line = range.first == range.last;
-    if (covers_one_line || changed) && is_taken(links, index, candidate) {
+    if (range.covers_one_line() || changed) && is_taken(links, index, candidate) {
         return Ok(None);
     }
     let fragment = if link.fragment.contains('-') {
@@ -407,7 +378,7 @@ fn is_taken(links: &[CodeLink], index: usize, candidate: usize) -> bool {
 ///
 /// # Errors
 ///
-/// Those of [`target_text`].
+/// Those of [`target_text`](crate::check::target_text).
 fn record_action(
     root: &Path,
     page: &Path,
@@ -416,21 +387,14 @@ fn record_action(
 ) -> Result<Option<Action>, Error> {
     // The conditions of rows 1 to 4, 6 to 8 and 10 of the problems, in their order. Rows 5 and 9
     // are not among them: a title of the other form and a drift with no candidate are recorded.
+    // Nor is row 12, whose link is recorded where it stands, as a changed one is.
     let Ok(range) = line_range(&link.fragment) else {
         return Ok(None);
     };
-    let name = match (options.name, &link.code_text) {
-        (NameRule::Off, _) => None,
-        (NameRule::FirstLine, None) => return Ok(None),
-        (NameRule::FirstLine, Some(code_text)) => {
-            let name = sought_name(code_text);
-            if name.is_empty() {
-                return Ok(None);
-            }
-            Some(name)
-        }
+    let Ok(name) = name_sought(link, options) else {
+        return Ok(None);
     };
-    let Some(text) = target_text(root, page, &link.path)? else {
+    let Ok(text) = target_text(root, page, &link.path)? else {
         return Ok(None);
     };
     let target_lines: Vec<&str> = text.lines().collect();

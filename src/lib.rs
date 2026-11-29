@@ -5,10 +5,11 @@
 //! span that names an item, its fragment the lines it points to, and its title a record, the
 //! hashes of the text those lines held when it was recorded. The check reads each such link and
 //! reports it when it is malformed, when its file or its lines are not there, when its first line
-//! no longer holds the recorded text, when that line no longer holds the name, or when it has no
-//! record and one is required. A link whose first line is right and whose range has been edited
-//! since it was recorded is changed: listed after the problems, and not one of them (docs/spec.md,
-//! "The form", "The record" and "What is checked"). [`Options`] say whether the name is looked for
+//! no longer holds the recorded text, when that line no longer holds the name, when it has no
+//! record and one is required, or when its lines have been edited and the recorded ones stand
+//! whole at another place. Any other link whose first line is right and whose range has been
+//! edited since it was recorded is changed: listed after the problems, and not one of them
+//! (docs/spec.md, "The form", "The record" and "What is checked"). [`Options`] say whether the name is looked for
 //! and whether a record is required (docs/spec.md, "The settings").
 //!
 //! [`check_tree`] checks every Markdown file under a directory, [`markdown_files`] lists them, and
@@ -66,8 +67,6 @@ pub struct Changed {
     pub first: usize,
     /// The last line the fragment names.
     pub last: usize,
-    /// The link's exact candidates, in rising order: where the recorded lines stand whole.
-    pub found: Vec<usize>,
 }
 
 /// What is wrong with a code link, in the order the checks are made: a link gets only the first
@@ -117,6 +116,17 @@ pub enum ProblemKind {
     },
     /// The link has no record, and records are required.
     Unrecorded,
+    /// The link's first line holds the recorded text, its lines are not the recorded ones, and
+    /// the recorded lines stand whole at another place.
+    RecordedElsewhere {
+        /// The first line the fragment names.
+        first: usize,
+        /// The last line the fragment names.
+        last: usize,
+        /// The link's exact candidates, in rising order, one at least: where the recorded lines
+        /// stand whole.
+        found: Vec<usize>,
+    },
 }
 
 /// What a check found.
@@ -214,6 +224,13 @@ impl fmt::Display for ProblemKind {
                 write!(f, r#"line {line} does not contain "{name}"{hint}"#)
             }
             Self::Unrecorded => f.write_str("the link has no record"),
+            Self::RecordedElsewhere { first, last, found } => {
+                let hint = link::hint(*first, found, "the recorded lines are at");
+                write!(
+                    f,
+                    "lines {first}-{last} have changed since they were recorded{hint}"
+                )
+            }
         }
     }
 }
@@ -233,7 +250,7 @@ impl fmt::Display for Problem {
 }
 
 /// The changed link's line without its `\n`, as a problem's: `{file}:{line}:{column}: link to
-/// {destination}: lines {first}-{last} have changed since they were recorded{hint}` (docs/spec.md,
+/// {destination}: lines {first}-{last} have changed since they were recorded` (docs/spec.md,
 /// "Changed links").
 impl fmt::Display for Changed {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -244,13 +261,11 @@ impl fmt::Display for Changed {
             destination,
             first,
             last,
-            found,
         } = self;
-        let hint = link::hint(*first, found, "the recorded lines are at");
         write!(
             f,
             "{file}:{line}:{column}: link to {destination}: lines {first}-{last} have changed \
-             since they were recorded{hint}"
+             since they were recorded"
         )
     }
 }

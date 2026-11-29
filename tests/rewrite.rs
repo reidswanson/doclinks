@@ -208,7 +208,6 @@ fn fix_rewrites_each_row() {
                     destination: "code.txt#L2-L4".to_owned(),
                     first: 2,
                     last: 4,
-                    found: Vec::new(),
                 }],
             }),
         },
@@ -324,7 +323,8 @@ fn fix_rewrites_each_row() {
             actions: Vec::new(),
             report: None,
         },
-        // Changed, with line 5 an exact candidate: its first line holds the recorded text.
+        // Problem 12, the recorded lines whole at line 5: its first line holds the recorded text,
+        // so fix leaves it.
         FixRow {
             number: 38,
             page: "[`new`](twins.txt#L1-L3 \"a400fd2c afa4a294\")\n",
@@ -593,6 +593,19 @@ fn record_rewrites_each_row() {
                 1,
                 "code.txt#L2-L4",
                 recorded(range_record, Was::Changed),
+            )],
+        ),
+        // Problem 12, the recorded lines whole at line 5: record takes the link's own lines, as for
+        // a changed link.
+        RecordRow::new(
+            65,
+            "[`new`](twins.txt#L1-L3 \"a400fd2c afa4a294\")\n",
+            Some("[`new`](twins.txt#L1-L3 \"a400fd2c 471c6995\")\n"),
+            vec![at(
+                1,
+                1,
+                "twins.txt#L1-L3",
+                recorded("a400fd2c 471c6995", Was::Changed),
             )],
         ),
         // Drifted, with no candidate.

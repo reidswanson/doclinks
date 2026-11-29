@@ -526,12 +526,12 @@ fn a_report_keeps_problems_and_changed_links_apart() {
         "[`waits`](code/moved.txt#L2-L4 \"335f556c 860bc816\")\n\
          [`waits`](code/moved.txt#L2-L4)\n",
     );
-    // Line 2: lines 1 to 3 hash to `471c6995`, and lines 5 to 7, the recorded ones, to `afa4a294`.
-    // Its link is after `see `, at column 5, so that a changed link's column is its own.
+    // Line 2: lines 5 to 7 hash to `afa4a294`, not `860bc816`, and its one candidate, line 1, is
+    // not exact. Its link is after `see `, at column 5, so that a changed link's column is its own.
     write(
         &root.join("b.md"),
         "[`new`](code/twins.txt#L1-L3)\n\
-         see [`new`](code/twins.txt#L1-L3 \"a400fd2c afa4a294\")\n",
+         see [`new`](code/twins.txt#L5-L7 \"a400fd2c 860bc816\")\n",
     );
 
     let report =
@@ -551,10 +551,9 @@ fn a_report_keeps_problems_and_changed_links_apart() {
                     file: "b.md".to_string(),
                     line: 2,
                     column: 5,
-                    destination: "code/twins.txt#L1-L3".to_string(),
-                    first: 1,
-                    last: 3,
-                    found: vec![5],
+                    destination: "code/twins.txt#L5-L7".to_string(),
+                    first: 5,
+                    last: 7,
                 },
                 Changed {
                     file: "a.md".to_string(),
@@ -563,7 +562,6 @@ fn a_report_keeps_problems_and_changed_links_apart() {
                     destination: "code/moved.txt#L2-L4".to_string(),
                     first: 2,
                     last: 4,
-                    found: vec![],
                 },
             ],
         }
@@ -671,18 +669,23 @@ fn the_display_of_the_new_kinds() {
         }
         .to_string()
     };
-    let changed = |found: Vec<usize>| {
-        Changed {
-            file: "page.md".to_string(),
-            line: 3,
-            column: 5,
-            destination: "code.txt#L1-L3".to_string(),
+    let elsewhere = |found: Vec<usize>| {
+        ProblemKind::RecordedElsewhere {
             first: 1,
             last: 3,
             found,
         }
         .to_string()
     };
+    let changed = Changed {
+        file: "page.md".to_string(),
+        line: 3,
+        column: 5,
+        destination: "code.txt#L1-L3".to_string(),
+        first: 1,
+        last: 3,
+    }
+    .to_string();
     let cases = [
         (
             ProblemKind::BadRecord.to_string(),
@@ -723,18 +726,16 @@ fn the_display_of_the_new_kinds() {
             "line 9 is past the last line (8); the recorded text is on lines 2, 3, 4 and 1 more",
         ),
         (
-            changed(vec![]),
+            elsewhere(vec![5]),
+            "lines 1-3 have changed since they were recorded; the recorded lines are at line 5",
+        ),
+        (
+            elsewhere(vec![5, 9]),
+            "lines 1-3 have changed since they were recorded; the recorded lines are at lines 5, 9",
+        ),
+        (
+            changed,
             "page.md:3:5: link to code.txt#L1-L3: lines 1-3 have changed since they were recorded",
-        ),
-        (
-            changed(vec![5]),
-            "page.md:3:5: link to code.txt#L1-L3: lines 1-3 have changed since they were recorded; \
-             the recorded lines are at line 5",
-        ),
-        (
-            changed(vec![5, 9]),
-            "page.md:3:5: link to code.txt#L1-L3: lines 1-3 have changed since they were recorded; \
-             the recorded lines are at lines 5, 9",
         ),
     ];
     for (text, expected) in cases {
