@@ -53,9 +53,9 @@ cargo install --git https://github.com/reidswanson/doclinks --tag v0.2.0 --locke
 Most of this project's code, tests and documentation were written by AI models, from specifications and reviews directed by a human.
 Much of what the project accepts and what it produces has been reviewed with care.
 Large parts of the code and tests behind that have not been read line by line by a person.
-Use it at your own risk; the licence's disclaimer of warranty applies.
+Use it at your own risk; the license's disclaimer of warranty applies.
 
-## Licence
+## License
 
 MIT or Apache-2.0, at your choice ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
 

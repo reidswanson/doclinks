@@ -1,10 +1,13 @@
 # Workflow
 
+<!-- A copy of the shared page workflow.md at c08f53b89d61: never edit it here -->
+
 Status: **built**.
 
-How work is planned, tested, committed and merged in this repository.
-`CLAUDE.md` adds what is particular to Rust and to this repository's checks, and [Testing](testing.md) says where tests live and how to run the mutation tool.
-The choices behind this page are in [decisions](../project/decisions.md#2026-11-27-work-is-planned-in-pieces-built-test-first-and-merged-a-plan-at-a-time).
+How work is planned, tested, committed and merged, as part of [the conventions](conventions.md).
+This page is the same in every repository that follows it.
+The repository's `CLAUDE.md` adds what the page leaves to it: its language, where its tests live and its checks.
+Where this repository departs from the page, [exceptions.md](exceptions.md) says so, and it wins; everything it does not name applies as written.
 
 ## Plans
 
@@ -17,30 +20,35 @@ A plan is not in git: the repository's docs, roadmap, changelog and decisions ar
 
 | File | What it holds |
 |---|---|
-| `README.md` | The context, the pieces in order with each one's status and what it depends on, and what the plan leaves out. Every session reads it, so it stays short. |
+| `README.md` | The context, [the table of pieces](#the-table-of-pieces), and what the plan leaves out. Every session reads it, so it stays short. |
 | `design.md` | The engineering specification: everything needed to build the plan, with nothing left to ask or to choose. |
 | `decisions.md` | A dated log, newest last, of every choice made after the plan was approved. |
 | `pieces/NN-name.md` | One piece of the work, from [the piece template](#the-piece-template). |
-| `review.md` | The reviews of the plan, before it is approved ([Reviewing a plan](#reviewing-a-plan)) and once it is built ([Finishing a plan](#finishing-a-plan)): one section per review, with the model, the date and numbered findings, each marked fixed or declined with its reason. |
+| `review.md` | The reviews of the plan, before it is approved ([Reviewing a plan](#reviewing-a-plan)) and once it is built ([Finishing a plan](#finishing-a-plan)): one section per review, titled `Review N, before approval: <model>, <date>` or `Review N, at the finish: <model>, <date>`, with numbered findings, each marked fixed or declined with its reason. |
 
 The first line under each file's title names the model that wrote it, as in `Written by: Opus 5.5`.
 `design.md` is a rigorous engineering specification, not a sketch.
 Someone who has read it and their piece file, and nothing else of the plan, can build the piece exactly, without asking a question or making a choice of their own.
 For everything the plan adds or changes, it gives:
 
-- **The interface:** exact signatures, type definitions and error types, each with its documented behaviour.
+- **The interface:** exact signatures, type definitions and error types, each with its documented behavior.
   The repository's `CLAUDE.md` says what that means in its language.
-- **The behaviour:** what each function gives for every kind of input, the edge cases included; each error with the condition that raises it and its exact message; and the algorithm, wherever more than one would fit the signature.
+- **The behavior:** what each function gives for every kind of input, the edge cases included; each error with the condition that raises it and its exact message; and the algorithm, wherever more than one would fit the signature.
 - **The formats:** every file, output and message the work reads or writes, byte for byte where a test compares it.
 - **The layout:** each file and directory created or changed, and each dependency or setting added.
 - **The test inputs,** where the plan's tests are data: each case's input in full, and what its expected output must show.
 - **The algorithm pages:** each significant algorithm the plan adds or changes, and the page of the developer docs that explains it, as the repository's conventions ask.
-- **The reasons:** for each choice, what was turned down and why, so that no session reopens it.
+- **The reasons:** for each choice, what was turned down and why, so that no session reopens it without new grounds.
+
+A decision is a strong preference, not a proof, whoever made it, the user included.
+A session that finds a clearly better solution, on grounds the decision did not weigh, stops and reports it; it never departs from the decision on its own.
+The user decides, and the change is logged as any other.
 
 A plan that changes no code still specifies its formats, its layout and the content of what it writes.
 A gap found later is a defect of the plan: the choice is logged under the piece's "Decisions", and `design.md` is corrected where it stands.
 It is a blueprint, not the code: it says what must hold, and leaves the bodies to the implementer.
 A plan of one piece may be a single file, `<timestamp>-<name>.md`, with the template's sections.
+Its reviews as a plan are subsections of its "Reviews", titled as the sections of `review.md` are.
 After writing a plan to its directory, stop and ask for instructions.
 
 ### Reviewing a plan
@@ -76,7 +84,34 @@ The review asks:
 ### Status
 
 A piece has one status, in its file and in the `README.md` table: Planned, Tests approved, Implemented, Reviewed or Done.
+A piece with no code is Implemented once it is written, and Reviewed once its review is revised.
 Done is set only when the user says so, after the last review.
+
+### The table of pieces
+
+The `README.md` of a plan that is a directory has a section "The pieces": a table with one row per piece, in order, and exactly these columns, so that the table reads the same in every plan of every repository.
+
+| #   | Piece       | Status      | Needs | Code | Test reviews | Impl reviews | Mutants |
+| --- | ----------- | ----------- | ----- | ---- | ------------ | ------------ | ------- |
+| 01  | The records | Done        | none  | no   | -            | 1/1          | -       |
+| 02  | The parser  | Reviewed    | 01    | yes  | 2/2          | 2/2          | 0       |
+| 03  | The command | Implemented | 01    | yes  | 2/2          | 1/0          | -       |
+
+Reviews of the plan: 2 before approval, 0 at the finish.
+
+- **#** is the piece's number, as in the name of its file.
+- **Piece** is its name, as in the title of its file.
+- **Status** is its [status](#status).
+- **Needs** is the numbers of the pieces it depends on, as in `01, 02`, or `none`.
+- **Code** is `yes` if the piece changes code and `no` if not; a piece with `no` is [written, reviewed once and revised](#the-cycle-for-a-piece).
+- **Test reviews** is the reviews of the piece's tests finished so far, a stroke, and the revisions that followed them: `2/1` is a second review whose revision is still to be made.
+- **Impl reviews** is the same for the reviews of its implementation.
+  A piece with no code has `-` under "Test reviews", and its reviews and revisions are counted here.
+- **Mutants** is `-` until the mutation gate has run, and then the number of mutants that survived its last run; a piece with no code keeps `-`.
+
+The number of reviews is the number of subsections of that kind under the piece file's "Reviews": a subsection's title starts with `Tests` or with `Implementation`, and every subsection of a piece with no code counts as the second kind.
+The session that finishes a review, a revision or the mutation gate changes the piece's cell, and a session that changes a piece's status changes it in the table and in the piece file.
+The line under the table counts the sections of the plan's `review.md`, of each of its two kinds, and the session that writes such a review adds one.
 
 ### The piece template
 
@@ -112,7 +147,7 @@ Dated. Each choice the specification didn't make, with what was chosen and why.
 
 ## Reviews
 
-One subsection per review: the model, the date, and numbered findings.
+One subsection per review, titled `Tests review N: <model>, <date>` or `Implementation review N: <model>, <date>`, with numbered findings.
 The revision marks each finding fixed, or declined with its reason.
 
 ## Verification
@@ -154,6 +189,9 @@ The rules of the cycle:
 - **Every review is a full review**, written into the piece file's "Reviews".
   The first review of the tests and of the implementation also checks the plain things: every case of the test specification is there, nothing outside the piece's files changed, the checks pass, and an implementation commit touched no test.
 - **Every finding comes with a fix,** in every review, of a plan or of a piece: at least one, and with more than one, which the reviewer would take and why.
+- **Passing tests do not show that the code is right.**
+  The implementer builds to the specification, and a review reads the code against it and looks for what no test reaches.
+  A fault found this way gets a failing test first, written from the specification, and then its fix.
 - **A review round is repeated** when the last one found something serious; the user decides when to stop.
 - **A piece with no code** (docs, records, configuration) is written, reviewed once and revised.
 
@@ -174,11 +212,12 @@ The review asks:
 - **Redundancy:** did the pieces add anything twice: helpers, types, tests or docs that repeat each other, or something the repository already had?
 - **Simplification:** with the whole implementation in view, what could be simpler or better: an abstraction only one caller uses, a layer the later pieces made needless, a design the code shows was not the best?
 - **Quality:** is the whole as readable, maintainable and efficient as the repository's goals ask?
-- **Records:** do the docs, changelog, decisions and benchmarks agree with what was built, and does each significant algorithm have its page, with links that point at the code as it now is?
+- **Records:** do the docs, changelog, decisions and benchmarks, where there are any, agree with what was built, and does each significant algorithm have its page, with links that point at the code as it now is?
+- **The table:** do the statuses, the counts of reviews and the mutation results of the `README.md` table agree with the piece files, and its line of the plan's reviews with `review.md`, which the review reads for this question?
 
 ## Which test to write
 
-- **Golden files** for behaviour seen from outside: an input beside its expected output, a directory of them run by one test function, so that a new case is a new file.
+- **Golden files** for behavior seen from outside: an input beside its expected output, a directory of them run by one test function, so that a new case is a new file.
   Malformed inputs are golden files too, each beside the errors it should give.
   An expected output is written or read line by line by hand, and never accepted from the implementation unread.
 - **Property tests** for what holds on every input: it returns, its invariants hold, a round trip gives back what went in, it agrees with a brute-force reference.
@@ -196,7 +235,7 @@ The review asks:
   These commits need not pass the tests.
   Their messages name the piece and the step: `Piece 3 (stubs)`, `Piece 3 (tests): write`, `Piece 3 (tests): revise after review 2`, `Piece 3 (impl): write`, `Piece 3 (impl): revise after review 1`.
 - **A finished piece is squashed into the feature branch** (`git merge --squash`, then one commit whose message describes the piece), once it is Done.
-  That commit passes every check, and holds the records the piece moved: its changelog entry, its decisions, its benchmark entry.
+  That commit passes every check, and holds the records the piece moved: its changelog entry, its decisions, and its benchmark entry where the repository keeps benchmarks.
   Its branch is then deleted (`git branch -D`), and the next piece starts from the feature branch's tip, never from an old piece branch.
 - **A finished plan is merged into `main` with `git merge --no-ff`**, never squashed, so `git log --first-parent main` shows one line per plan and the commits under it are one per piece.
   A plan is finished when every piece is Done and [its review](#finishing-a-plan) is closed.

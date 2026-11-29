@@ -6,6 +6,17 @@ Choices where there were significant alternatives, newest first.
 Each records what was decided and why, so it isn't reopened by accident.
 Open work is in [roadmap.md](roadmap.md).
 
+## 2026-11-29: The workflow and conventions pages are copies, kept the same in every project
+
+- **Decided:** the two pages are copies of two pages the maintainer keeps for all of their projects; each is the same in every project that follows it, carries a stamp that names the version it was copied from, and is never edited here; what this repository adds is in its `CLAUDE.md`, and where it departs from a page is in `exceptions.md` beside the copies, which wins over the page.
+  The repository gains the lint `undocumented_unsafe_blocks`, which the conventions page asks for; nothing here has `unsafe`, so nothing else changes.
+  The British spellings of `README.md` and `docs/README.md` are corrected, since the conventions page asks for American English.
+  The workflow copy adds these rules to the page it replaces: a decision is a strong preference, which a session that finds a clearly better solution reports and never departs from on its own; a plan's `README.md` has the table of pieces, and each review a title of a fixed form; a fault that a review finds gets a failing test before its fix; a piece with no code is Implemented once it is written and Reviewed once its review is revised; and a plan of one file holds its reviews as a plan under its "Reviews".
+  The conventions page is new here as a whole, with its rules for American English, for algorithm pages and for links to code.
+- **Why:** the pages were copied by hand between projects and had drifted; a copy in each repository still documents how it was built, which a page kept outside it would not.
+- **Alternatives:** keeping a page of this repository's own, which is what drifted; citing one page kept outside the repository, which a clone of this repository alone would not have.
+- **Costs:** a rule is changed at the source and arrives here as a commit of the copy; the pages hold sections that apply to other projects, such as the one for a language this repository does not use; and a rule of this repository's own that contradicts a page is an entry of `exceptions.md`, not an edit.
+
 ## 2026-11-28: A line is taken only by a link that stands on it
 
 - **Decided:** fix is kept off a line by another link that starts there only when that link has no record, or has one whose first hash is the line's.

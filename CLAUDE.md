@@ -28,15 +28,25 @@ Run from the repository's top.
 
 ## Conventions
 
-- Edition 2024, MSRV 1.99; raise it freely.
-- Lints, in `Cargo.toml`: clippy `all` + `pedantic` warn, `unsafe_code` denied, `missing_docs` warn, so every public item needs a `///` doc comment.
-- Safe code only: nothing here needs `unsafe`.
-- Markdown has one sentence per line, with no length limit (`.rumdl.toml`).
-  Rust doc comments are wrapped at 100 columns.
-- Text files have `\n` line endings on every platform (`.gitattributes`), since tests read files of the repository and assert positions.
-- CI (`.github/workflows/ci.yml`) runs fmt, clippy, test, doc and the Markdown check with warnings as errors, builds on the MSRV, and lints the build for Windows; keep all five clean on every commit that reaches a feature branch or `main`.
+The conventions shared with the maintainer's other projects are `docs/dev/conventions.md`, and `docs/dev/workflow.md` for how work is planned, tested, committed and merged.
+Both pages are copies, the same in every project that follows them, so they are never edited here: a change is made at their source, which the maintainer keeps, and copied from it.
+Where this repository departs from them, `docs/dev/exceptions.md` says so.
+
+What this repository adds:
+
+- The MSRV is 1.99, raised freely since each project that uses it pins a tag, and CI builds on it.
+- It is one crate, so its lints are in its own `Cargo.toml`.
+- Nothing here needs `unsafe`.
+- Text files keep `\n` line endings because tests read files of the repository and assert positions.
+- CI (`.github/workflows/ci.yml`) runs five checks: fmt, clippy, test, doc and the Markdown check, and lints the build for Windows.
 - A code comment cites a page by its path and a section's name, as in `docs/spec.md, "Running it"`.
 - Readable code comes first: nothing here is a hot path.
+
+@docs/dev/conventions.md
+
+@docs/dev/workflow.md
+
+@docs/dev/exceptions.md
 
 ## Project tracking
 
