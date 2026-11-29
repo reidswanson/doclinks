@@ -1,0 +1,2 @@
+unnamed/changed.case:1:1: link to ../code/moved.txt#L2-L4: lines 2-4 have changed since they were recorded
+files: 1, code links: 1, problems: 0, changed: 1

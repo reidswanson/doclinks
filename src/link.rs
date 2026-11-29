@@ -10,6 +10,8 @@ use crate::ProblemKind;
 pub(crate) struct CodeLink {
     /// The byte offset of the link's `[` in the text.
     pub(crate) offset: usize,
+    /// The byte after the link's last, in the text.
+    pub(crate) end: usize,
     /// The link's destination, as the parser gives it.
     pub(crate) destination: String,
     /// What is before the destination's first `#`.
@@ -18,6 +20,10 @@ pub(crate) struct CodeLink {
     pub(crate) fragment: String,
     /// The code text, or `None` when the link's text is not one code span.
     pub(crate) code_text: Option<String>,
+    /// The link's title, empty when it has none.
+    pub(crate) title: String,
+    /// Whether the link is an inline link, which alone can be rewritten.
+    pub(crate) inline: bool,
 }
 
 /// The code links of `markdown`, in the order of their offsets.
@@ -48,14 +54,21 @@ pub(crate) fn code_links(markdown: &str) -> Vec<CodeLink> {
         if let Event::Start(Tag::Link {
             link_type,
             dest_url,
+            title,
             ..
         }) = event
         {
-            // An email autolink, as `<ops#L1@example.com>`, is given with no `mailto:`, so the
-            // scheme rule would not leave it alone; it is opened all the same, so that its `End`
-            // closes it and not the link around it.
-            let is_email = link_type == LinkType::Email;
-            open_links.push(OpenLink::new(range.start, dest_url.into_string(), is_email));
+            // Every link is opened, an email autolink too, so that its `End` closes it and not
+            // the link around it.
+            open_links.push(OpenLink {
+                offset: range.start,
+                end: range.end,
+                destination: dest_url.into_string(),
+                title: title.into_string(),
+                link_type,
+                text_events: 0,
+                first_code: None,
+            });
         }
     }
     // A link is pushed at its `End`, so an inner link would come before the one around it. Only
@@ -69,28 +82,21 @@ pub(crate) fn code_links(markdown: &str) -> Vec<CodeLink> {
 struct OpenLink {
     /// The byte offset of the link's `[`.
     offset: usize,
+    /// The byte after the link's last: the `Start` event's range covers the whole link.
+    end: usize,
     /// The link's destination, as the parser gives it.
     destination: String,
+    /// The link's title, as the parser gives it.
+    title: String,
+    /// The kind of link, as the parser gives it.
+    link_type: LinkType,
     /// The number of events in the link's text so far.
     text_events: usize,
     /// The content of the text's first event, when that event is a code span.
     first_code: Option<String>,
-    /// Whether the link is an email autolink, which is never a code link.
-    is_email: bool,
 }
 
 impl OpenLink {
-    /// A link that starts at `offset`, with no text read yet.
-    fn new(offset: usize, destination: String, is_email: bool) -> Self {
-        Self {
-            offset,
-            destination,
-            text_events: 0,
-            first_code: None,
-            is_email,
-        }
-    }
-
     /// Counts `event` as part of the link's text, and keeps its content when it is the text's first
     /// event and a code span.
     fn add_to_text(&mut self, event: &Event<'_>) {
@@ -103,7 +109,9 @@ impl OpenLink {
     /// The link as a code link, or `None` when it is not one (docs/spec.md, "The links
     /// left alone").
     fn into_code_link(self) -> Option<CodeLink> {
-        if self.is_email {
+        // An email autolink, as `<ops#L1@example.com>`, is given with no `mailto:`, so the scheme
+        // rule would not leave it alone.
+        if self.link_type == LinkType::Email {
             return None;
         }
         // The parts borrow `destination`, which the link below takes, so they are copied first.
@@ -118,10 +126,13 @@ impl OpenLink {
         };
         Some(CodeLink {
             offset: self.offset,
+            end: self.end,
             destination: self.destination,
             path,
             fragment,
             code_text,
+            title: self.title,
+            inline: self.link_type == LinkType::Inline,
         })
     }
 }
@@ -173,6 +184,13 @@ pub(crate) struct LineRange {
     pub(crate) first: usize,
     /// The last line named, `first` for a single line.
     pub(crate) last: usize,
+}
+
+impl LineRange {
+    /// Whether the range covers one line, as `#L8` and `#L8-L8` both do.
+    pub(crate) fn covers_one_line(&self) -> bool {
+        self.first == self.last
+    }
 }
 
 /// The lines `fragment` names: `Err(BadFragment)` or `Err(ReversedRange)` otherwise.
@@ -241,9 +259,10 @@ fn is_word_char(character: char) -> bool {
     character == '_' || character.is_alphanumeric()
 }
 
-/// The hint of a `NameNotOnLine` whose link names `line`: the three lines of `found` nearest to
-/// `line`, and a count of the rest. Empty when `found` is.
-pub(crate) fn hint(line: usize, found: &[usize]) -> String {
+/// The hint of the lines `found`, with `lead_in`, for a link whose first line is `line`: the three
+/// lines of `found` nearest to `line`, and a count of the rest, as in
+/// `; it is on lines 2, 3, 5 and 1 more`. Empty when `found` is (docs/spec.md, "The problems").
+pub(crate) fn hint(line: usize, found: &[usize], lead_in: &str) -> String {
     let mut nearest = found.to_vec();
     // Nearest first; of two at the same distance, the lower first.
     nearest.sort_by_key(|&number| (number.abs_diff(line), number));
@@ -256,9 +275,9 @@ pub(crate) fn hint(line: usize, found: &[usize]) -> String {
         .join(", ");
     match found.len() {
         0 => String::new(),
-        1 => format!("; it is on line {shown}"),
-        2 | 3 => format!("; it is on lines {shown}"),
-        count => format!("; it is on lines {shown} and {} more", count - 3),
+        1 => format!("; {lead_in} line {shown}"),
+        2 | 3 => format!("; {lead_in} lines {shown}"),
+        count => format!("; {lead_in} lines {shown} and {} more", count - 3),
     }
 }
 

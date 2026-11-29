@@ -8,10 +8,12 @@ A finished task moves to [changelog.md](changelog.md) in the same commit as the 
 
 ## Planned
 
-- **Records:** a link carries hashes of the text it points at, so that a link that drifted fails and one whose code changed is noted; with `--fix`, `--record`, `--strict` and a settings file, as 0.2.0.
+Nothing.
 
 ## Proposed
 
 - **A check of the citations of docs in code comments,** as `docs/spec.md, "Running it"`: `zimo-scorer` and `subexpectations` each have a script for it.
 - **Paths to leave out,** as a setting, for a project whose `.gitignore` does not already leave them out.
+- **Property tests of the rewrites:** a recorded page has no problem and no changed link; a file moved down by any number of lines is clean again after `--fix`, when its first lines are unique; and an edit changes no byte outside its link.
+- **A byte order mark at a page's start,** which is counted as a character, so the columns of the page's first line are one too high; a linked file's is already dropped.
 - **Rewriting reference links,** whose destination is in a definition.

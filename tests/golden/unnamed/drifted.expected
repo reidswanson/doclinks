@@ -1,0 +1,2 @@
+unnamed/drifted.case:1:1: link to ../code/moved.txt#L4: line 4 no longer holds the recorded text; it is on line 3
+files: 1, code links: 1, problems: 1, changed: 0

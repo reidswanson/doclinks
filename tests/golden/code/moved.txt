@@ -1,0 +1,8 @@
+/// `waits` counts the rows.
+pub fn waits(rows: &[u32]) -> usize {
+    rows.len()
+}
+
+pub fn twice(rows: &[u32]) -> usize {
+    waits(rows) * 2
+}

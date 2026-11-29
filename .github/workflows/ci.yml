@@ -65,3 +65,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.99
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --locked --all-targets
+
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: x86_64-pc-windows-gnu
+      - uses: Swatinem/rust-cache@v2
+      # The code under `#[cfg(not(unix))]`, which no other job compiles. Nothing is linked, so
+      # the runner needs no Windows toolchain.
+      - run: cargo clippy --target x86_64-pc-windows-gnu --all-targets --all-features --locked -- -D warnings

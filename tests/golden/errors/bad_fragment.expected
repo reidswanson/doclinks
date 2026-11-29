@@ -8,4 +8,4 @@ errors/bad_fragment.case:7:1: link to ../code/sample.rs.txt#L1234567890: the fra
 errors/bad_fragment.case:8:1: link to ../code/sample.rs.txt#L3-L0: the fragment is not "#L<line>" or "#L<first>-L<last>"
 errors/bad_fragment.case:9:1: link to ../code/sample.rs.txt#L3C5: the fragment is not "#L<line>" or "#L<first>-L<last>"
 errors/bad_fragment.case:10:1: link to ../code/sample.rs.txt#L3#L4: the fragment is not "#L<line>" or "#L<first>-L<last>"
-files: 1, code links: 10, problems: 10
+files: 1, code links: 10, problems: 10, changed: 0

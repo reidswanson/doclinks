@@ -4,4 +4,4 @@ errors/past_end.case:3:1: link to ../code/sample.rs.txt#L20-L30: line 20 is past
 errors/past_end.case:4:1: link to ../code/empty.txt#L1: line 1 is past the last line (0)
 errors/past_end.case:5:1: link to ../code/no_final_newline.txt#L3: line 3 is past the last line (2)
 errors/past_end.case:6:1: link to ../code/sample.rs.txt#L123456789: line 123456789 is past the last line (13)
-files: 1, code links: 6, problems: 6
+files: 1, code links: 6, problems: 6, changed: 0

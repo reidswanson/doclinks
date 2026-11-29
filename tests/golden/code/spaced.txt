@@ -1,0 +1,4 @@
+pub  fn waits(rows: &[u32])  ->  usize {
+		rows
+		    .len()
+}

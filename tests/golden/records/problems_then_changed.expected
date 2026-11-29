@@ -1,0 +1,4 @@
+records/problems_then_changed.case:2:1: link to ../code/moved.txt#L2-L4: the link has no record
+records/problems_then_changed.case:3:1: link to ../code/moved.txt#L2-L4: line 2 does not contain "twice"; it is on line 6
+records/problems_then_changed.case:1:1: link to ../code/moved.txt#L2-L4: lines 2-4 have changed since they were recorded
+files: 1, code links: 3, problems: 2, changed: 1

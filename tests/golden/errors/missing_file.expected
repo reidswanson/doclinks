@@ -6,4 +6,4 @@ errors/missing_file.case:5:1: link to ../code/sample%2Ers.txt#L3: no such file
 errors/missing_file.case:6:1: link to other.MD#L1: no such file
 errors/missing_file.case:7:1: link to ../code/notes.md.rs#L1: no such file
 errors/missing_file.case:8:1: link to a/b:c.rs#L1: no such file
-files: 1, code links: 8, problems: 8
+files: 1, code links: 8, problems: 8, changed: 0

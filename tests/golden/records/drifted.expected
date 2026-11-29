@@ -1,0 +1,6 @@
+records/drifted.case:1:1: link to ../code/moved.txt#L1-L3: line 1 no longer holds the recorded text; it is on line 2
+records/drifted.case:2:1: link to ../code/moved.txt#L7: line 7 no longer holds the recorded text; it is on line 2
+records/drifted.case:3:1: link to ../code/moved.txt#L2-L4: line 2 no longer holds the recorded text
+records/drifted.case:4:1: link to ../code/repeats.txt#L1: line 1 no longer holds the recorded text; it is on lines 2, 3, 4 and 2 more
+records/drifted.case:5:1: link to ../code/moved.txt#L2-L4: line 2 no longer holds the recorded text; it is on line 4
+files: 1, code links: 5, problems: 5, changed: 0

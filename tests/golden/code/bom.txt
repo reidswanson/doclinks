@@ -1,0 +1,7 @@
+﻿fn new() -> Self {
+    Self { rows: 1 }
+}
+
+fn new() -> Self {
+    Self { rows: 2 }
+}

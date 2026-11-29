@@ -1,0 +1,3 @@
+unnamed/unrecorded.case:1:1: link to ../code/moved.txt#L3: the link has no record
+unnamed/unrecorded.case:2:1: link to ../code/moved.txt#L3: the link's title is not its record
+files: 1, code links: 2, problems: 2, changed: 0

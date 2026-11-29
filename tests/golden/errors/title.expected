@@ -1,0 +1,2 @@
+errors/title.case:1:1: link to ../code/sample.rs.txt#L3: the link's title is not its record
+files: 1, code links: 1, problems: 1, changed: 0
