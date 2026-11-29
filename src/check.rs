@@ -149,7 +149,7 @@ pub(crate) fn check_link(
 /// The file a code link's `path` names, found in the Markdown file `file`: below the root when
 /// `path` starts with `/`, and beside `file` otherwise. `..` is kept, so the target may be outside
 /// the root.
-fn target_path(root: &Path, file: &Path, path: &str) -> PathBuf {
+pub(crate) fn target_path(root: &Path, file: &Path, path: &str) -> PathBuf {
     match path.strip_prefix('/') {
         Some(below_root) => root.join(below_root),
         // `parent` is `None` only for a root or the empty path, which name no readable file; the
@@ -159,7 +159,7 @@ fn target_path(root: &Path, file: &Path, path: &str) -> PathBuf {
 }
 
 /// `file` as text, with `/` where the platform's separator is, and nothing else changed.
-fn file_text(file: &Path) -> String {
+pub(crate) fn file_text(file: &Path) -> String {
     file.to_string_lossy().replace(MAIN_SEPARATOR, "/")
 }
 
@@ -168,7 +168,7 @@ fn file_text(file: &Path) -> String {
 /// # Errors
 ///
 /// [`Error::Read`] when it can't be read, and [`Error::NotUtf8`] when it is not UTF-8.
-fn read_markdown(root: &Path, file: &Path) -> Result<String, Error> {
+pub(crate) fn read_markdown(root: &Path, file: &Path) -> Result<String, Error> {
     let bytes = std::fs::read(root.join(file)).map_err(|source| Error::Read {
         path: file.to_path_buf(),
         source,

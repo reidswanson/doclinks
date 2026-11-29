@@ -10,6 +10,8 @@ use crate::ProblemKind;
 pub(crate) struct CodeLink {
     /// The byte offset of the link's `[` in the text.
     pub(crate) offset: usize,
+    /// The byte after the link's last, in the text.
+    pub(crate) end: usize,
     /// The link's destination, as the parser gives it.
     pub(crate) destination: String,
     /// What is before the destination's first `#`.
@@ -20,6 +22,8 @@ pub(crate) struct CodeLink {
     pub(crate) code_text: Option<String>,
     /// The link's title, empty when it has none.
     pub(crate) title: String,
+    /// Whether the link is an inline link, which alone can be rewritten.
+    pub(crate) inline: bool,
 }
 
 /// The code links of `markdown`, in the order of their offsets.
@@ -58,6 +62,7 @@ pub(crate) fn code_links(markdown: &str) -> Vec<CodeLink> {
             // the link around it.
             open_links.push(OpenLink {
                 offset: range.start,
+                end: range.end,
                 destination: dest_url.into_string(),
                 title: title.into_string(),
                 link_type,
@@ -77,6 +82,8 @@ pub(crate) fn code_links(markdown: &str) -> Vec<CodeLink> {
 struct OpenLink {
     /// The byte offset of the link's `[`.
     offset: usize,
+    /// The byte after the link's last: the `Start` event's range covers the whole link.
+    end: usize,
     /// The link's destination, as the parser gives it.
     destination: String,
     /// The link's title, as the parser gives it.
@@ -119,11 +126,13 @@ impl OpenLink {
         };
         Some(CodeLink {
             offset: self.offset,
+            end: self.end,
             destination: self.destination,
             path,
             fragment,
             code_text,
             title: self.title,
+            inline: self.link_type == LinkType::Inline,
         })
     }
 }

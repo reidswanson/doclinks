@@ -109,6 +109,19 @@ pub(crate) fn is_exact(
     record.range == Some(hash_of_lines(&lines[candidate - 1..last]))
 }
 
+/// The first hash of `title` when it is a record of the other form for a link over `range`: two
+/// hashes with a space between them for a link that covers one line, or one hash for a link that
+/// does not (docs/spec.md, "The record"); `None` otherwise. Record alone reads it.
+pub(crate) fn other_form_first(title: &str, range: &LineRange) -> Option<u32> {
+    if covers_one_line(range) {
+        let (first, range_hash) = title.split_once(' ')?;
+        hash_digits(range_hash)?;
+        hash_digits(first)
+    } else {
+        hash_digits(title)
+    }
+}
+
 /// The record's text: eight digits, or eight, a space and eight, in lower case with leading
 /// zeros.
 impl fmt::Display for Record {
@@ -123,7 +136,7 @@ impl fmt::Display for Record {
 
 #[cfg(test)]
 mod tests {
-    use super::{Record, candidates, hash, is_exact, read_record, record_now};
+    use super::{Record, candidates, hash, is_exact, other_form_first, read_record, record_now};
     use crate::ProblemKind;
     use crate::link::LineRange;
 
@@ -253,6 +266,35 @@ mod tests {
         for (title, link_range, expected) in cases {
             assert_eq!(
                 read_record(title, &link_range),
+                expected,
+                "the title {title:?} on lines {}-{}",
+                link_range.first,
+                link_range.last
+            );
+        }
+    }
+
+    #[test]
+    fn a_record_of_the_other_form_gives_its_first_hash() {
+        // docs/spec.md, "The record": a link that covers one line with two hashes, or a range
+        // with one, holds a record of the other form, whose first hash is the first of them.
+        let first = Some(0xf086_7fca);
+        for (title, link_range, expected) in [
+            ("f0867fca", range(6, 8), first),
+            ("f0867fca 8adda36b", range(6, 6), first),
+            // Each over its own form is a record, not one of the other form.
+            ("f0867fca", range(6, 6), None),
+            ("f0867fca 8adda36b", range(6, 8), None),
+            ("", range(6, 6), None),
+            ("", range(6, 8), None),
+            ("the function", range(6, 6), None),
+            ("the function", range(6, 8), None),
+            // Upper case, and two spaces, are a record of neither form.
+            ("F0867FCA", range(6, 8), None),
+            ("f0867fca  8adda36b", range(6, 6), None),
+        ] {
+            assert_eq!(
+                other_form_first(title, &link_range),
                 expected,
                 "the title {title:?} on lines {}-{}",
                 link_range.first,

@@ -290,6 +290,7 @@ Each link that fix or record acts on gives one line, in the order of the files a
 | to be given a new title, and not rewritten | `not rewritten; its record is "{record}"` |
 
 The last two say what the writer must put there by hand, since nothing else prints a link's record.
+A title that is not rewritten is listed without what the link was.
 [Fixing and recording](#fixing-and-recording) says when a move is changed and what a link was.
 
 The report goes to standard output, and the exit status says what it found:
@@ -365,6 +366,7 @@ Record is given **targets**, each a page and, optionally, a line of it, as `--re
 A link is **in** a target when the target has no line, or when the link's `[` is on that line of the page, counted as the report counts it.
 Record first reads every target's page, in the order given, and a target with a line that has no code link on it is an error.
 So that error, and a page that can't be read, is found before any page is written.
+The first target, in the order given, that has either fault gives the error.
 
 Record acts on a link in its target when all of these hold:
 
@@ -405,8 +407,12 @@ The edits of a page are made one at a time, from its last link to its first, so 
 Each edit is checked by reading the code links of the new text: there must be as many as before, the edited link must have the destination and the title the edit was to give it, and every other link must have the destination and title it had.
 An edit that fails the check is undone, and its link is not rewritten.
 
-The page is written only when at least one edit was kept; every byte outside the edits is as it was, line endings included.
-A page given twice, as two targets or as two files, is read, rewritten and listed twice, the second time as the first left it.
+Every page is decided, and its edits made, before any page is written; then each page with an edit kept is written, once, in the order the pages were first given.
+So a page or a linked file that can't be read leaves every page as it was, and only a page that can't be written leaves the pages before it rewritten.
+A page is written only when at least one edit was kept; every byte outside the edits is as it was, line endings included.
+A page given twice, as two targets or as two files, is rewritten and listed twice, the second time as the first left it.
+Two paths are the same page when they name the same file, so `a.md` and `./a.md` are one page, and on Unix so are a symbolic link to a page and a hard link of it.
+On other platforms two hard links of one file are two pages, and the last one written keeps only its own edits.
 No edit adds or removes a line of the page, so a later target's line is the line it was.
 
 ### When to run each
@@ -415,7 +421,7 @@ No edit adds or removes a line of the page, so a later target's line is the line
 - `doclinks --fix`, after code has moved: puts each link that moved back on its lines.
 - `doclinks --strict`, at a review: lists each link whose code changed, so that its prose is read again.
 - `doclinks --record <page>`, once the page's prose is right: records what its links point at now.
-- `doclinks --record <page>:<line>`, after an item's first line was edited where it stands: records that link alone, and leaves the page's changed links for the review.
+- `doclinks --record <page>:<line>`, after an item's first line was edited where it stands: records the links that start on that line, a changed one among them, listed `, was changed`, and leaves the page's other changed links for the review.
 - `doclinks --record <page>:<line>`, after a link is written, or pointed at other lines by hand: a new link is written with no title, and a link pointed elsewhere has its old title deleted first.
 
 ## What it does not catch

@@ -13,6 +13,10 @@
 //!
 //! [`check_tree`] checks every Markdown file under a directory, [`markdown_files`] lists them, and
 //! [`check_files`] checks the files given.
+//!
+//! Three functions rewrite pages (docs/spec.md, "Fixing and recording"): [`fix_files`] and
+//! [`fix_tree`] put a link whose lines moved back on them, and [`record_files`] gives a link its
+//! record now. Each returns a [`Rewrite`] for every link it acted on.
 
 use std::fmt;
 use std::path::PathBuf;
@@ -20,10 +24,12 @@ use std::path::PathBuf;
 mod check;
 mod link;
 mod record;
+mod rewrite;
 mod settings;
 mod walk;
 
 pub use check::{check_files, check_tree};
+pub use rewrite::{Action, RecordTarget, Rewrite, Was, fix_files, fix_tree, record_files};
 pub use settings::{NameRule, Options, Records};
 pub use walk::markdown_files;
 
@@ -161,6 +167,20 @@ pub enum Error {
         /// `the file is not UTF-8 text`.
         message: String,
     },
+    /// A target of record names a line of its page that no code link starts on.
+    NoLinkOnLine {
+        /// The page, as given.
+        path: PathBuf,
+        /// The line named.
+        line: usize,
+    },
+    /// A page could not be written back.
+    Write {
+        /// The page, as given.
+        path: PathBuf,
+        /// Why it could not be written.
+        source: std::io::Error,
+    },
 }
 
 /// The reason text, as in `line 8 does not contain "waits"; it is on line 9` (docs/spec.md,
@@ -268,6 +288,10 @@ impl fmt::Display for Error {
             Self::Settings { path, message } => {
                 write!(f, "can't read the settings {}: {message}", path.display())
             }
+            Self::NoLinkOnLine { path, line } => {
+                write!(f, "{} has no code link on line {line}", path.display())
+            }
+            Self::Write { path, source } => write!(f, "can't write {}: {source}", path.display()),
         }
     }
 }
