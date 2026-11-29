@@ -6,6 +6,17 @@ Choices where there were significant alternatives, newest first.
 Each records what was decided and why, so it isn't reopened by accident.
 Open work is in [roadmap.md](roadmap.md).
 
+## 2026-11-28: A line is taken only by a link that stands on it
+
+- **Decided:** fix is kept off a line by another link that starts there only when that link has no record, or has one whose first hash is the line's.
+  A link that starts there and is off its record takes no line.
+  It supersedes the entry "Fix takes the candidate whose lines are the recorded ones" where that says a line is taken by any link that starts on it.
+- **Why:** a link that is off its record has moved too, or is a problem the check reports, so it says nothing of whose line it is on.
+  Taken by any link, code that moved down by the distance between two linked lines left the upper link where it was: of three links to three lines in a row, with one line put above them, each run of `--fix` moved one, and two items that changed places were never moved.
+  A link that stands on its record, or has none to be off, still keeps another off its line, which is what tells two items with one first line apart.
+- **Costs:** a link whose line was edited where it stands, so that it has drifted with no candidate, no longer keeps another link off that line; that needs the line to have been edited into the other link's recorded text.
+- **Alternatives:** the command running fix until a pass moves nothing, which leaves the library as it was and lists positions from several readings of a page; saying in the specification that `--fix` is run again, which changes no code.
+
 ## 2026-11-28: Recorded lines that stand whole elsewhere are a problem
 
 - **Decided:** a link whose first line holds the recorded text, whose lines are not the recorded ones, and whose recorded lines stand whole at another place fails the check, with the line they are at; fix still does not move it, and record takes the lines it is on.

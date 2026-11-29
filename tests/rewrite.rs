@@ -437,16 +437,46 @@ fn fix_rewrites_each_row() {
             report: None,
         },
         // The same rule from its other side: the second link starts on line 2, the first's
-        // candidate, as the page was read, so the first is left, though the second then moves away.
+        // candidate, as the page was read, but it is off its record there, so it takes no line,
+        // and both move.
         FixRow {
             number: 58,
             page: "[`waits`](code.txt#L7 \"335f556c\")\n\
                    [`waits`](code.txt#L2-L4 \"f0867fca 8adda36b\")\n",
             after: Some(
-                "[`waits`](code.txt#L7 \"335f556c\")\n\
+                "[`waits`](code.txt#L2 \"335f556c\")\n\
                  [`waits`](code.txt#L6-L8 \"f0867fca 8adda36b\")\n",
             ),
-            actions: vec![at(2, 1, "code.txt#L2-L4", moved("L6-L8"))],
+            actions: vec![
+                at(1, 1, "code.txt#L7", moved("L2")),
+                at(2, 1, "code.txt#L2-L4", moved("L6-L8")),
+            ],
+            report: None,
+        },
+        // Two links to one line whose lines changed places: each starts on the other's one
+        // candidate and is off its record there, so neither line is taken, and both move.
+        FixRow {
+            number: 66,
+            page: "[`waits`](code.txt#L6 \"335f556c\")\n\
+                   [`twice`](code.txt#L2 \"f0867fca\")\n",
+            after: Some(
+                "[`waits`](code.txt#L2 \"335f556c\")\n\
+                 [`twice`](code.txt#L6 \"f0867fca\")\n",
+            ),
+            actions: vec![
+                at(1, 1, "code.txt#L6", moved("L2")),
+                at(2, 1, "code.txt#L2", moved("L6")),
+            ],
+            report: None,
+        },
+        // Row 42's page, the first link's title no record: a link with a title that is not its
+        // record has no record, and takes its line as one with no title does.
+        FixRow {
+            number: 67,
+            page: "[`twice`](code.txt#L6 \"the function\")\n\
+                   [`waits`](code.txt#L7 \"f0867fca\")\n",
+            after: None,
+            actions: Vec::new(),
             report: None,
         },
         // Row 36's link, under a link with no title that starts on its one candidate: a link

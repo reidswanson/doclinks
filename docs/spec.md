@@ -9,6 +9,7 @@ The reasons are in [decisions](project/decisions.md#2026-11-27-a-link-carries-a-
 
 A link carries a record of the text it pointed at when it was recorded.
 A link whose first line no longer has that text has **drifted**, which is a problem; one whose first line is right and whose lines have been edited has **changed**, which is noted and fails only when asked.
+When the recorded lines stand whole at another place, it is a problem too, since the link may be on another item's lines.
 
 ## The form
 
@@ -348,9 +349,11 @@ Fix acts on a link when all of these hold:
 - the link has exactly one exact candidate, which is not **taken** when the link covers one line, or it has no exact candidate and exactly one candidate, which is not taken.
 
 That candidate is `c`, and the move is **changed** when `c` is not exact.
-A candidate `c` is **taken** when another code link of the page, one to which rows 1 and 2 of the problems do not apply, has a path that is the same text as the link's and `c` as its first line.
+A candidate `c` is **taken** when another code link of the page, one to which rows 1 and 2 of the problems do not apply, has a path that is the same text as the link's and `c` as its first line, and **stands** there: it has no record, or its record's first hash is the hash of line `c`.
+A title that is not a record of its link's form is no record.
 It is judged on the page as it was read, before any link of it is rewritten.
-A move that is changed may be to another item's lines, and a link that already starts there says that it is.
+A link that starts on line `c` and is off its record there takes no line: its own code has moved, or it is a problem of its own, so links that moved together are all put back by one run, and two that changed places are both moved.
+A move that is changed may be to another item's lines, and a link that already stands there says that it is.
 So may the move of a link that covers one line: each of its candidates is exact, with no range's hash to tell one line from another that has the same text.
 A move to an exact candidate of a link that does not cover one line is made whether its line is taken or not.
 Fix rewrites the link's fragment to `L{c}` when the fragment has no `-`, and to `L{c}-L{c + (last - first)}` when it has.
@@ -446,7 +449,7 @@ No edit adds or removes a line of the page, so a later target's line is the line
 - **Two different texts with one hash,** about one pair in four thousand million.
 - **A link to one line that moved, where the old line now holds the same text,** as one `}` for another: the hash is the same, and nothing is reported.
   It is likeliest with the name rule off; a range in the same case is problem 12, which names the line its recorded lines are at.
-- **A link to one line whose line was edited where it stands, while one other line of the file has the old text:** `--fix` moves it to that line, as if the code had moved, unless another link of the page already starts there.
+- **A link to one line whose line was edited where it stands, while one other line of the file has the old text:** `--fix` moves it to that line, as if the code had moved, unless another link of the page already stands there.
   A link to a range is safer, since its lines tell the two places apart.
 - **An edit to whitespace alone,** which the hash does not see.
   In most languages it changes nothing; in Python an indent can change what the code does.

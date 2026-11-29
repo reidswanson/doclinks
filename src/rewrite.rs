@@ -350,7 +350,7 @@ fn fix_action(
     };
     // A move to an exact candidate of a range is made whether its line is taken or not: its
     // range's hash already says that its lines are the recorded ones.
-    if (range.covers_one_line() || changed) && is_taken(links, index, candidate) {
+    if (range.covers_one_line() || changed) && is_taken(links, index, candidate, &target_lines) {
         return Ok(None);
     }
     let fragment = if link.fragment.contains('-') {
@@ -361,15 +361,25 @@ fn fix_action(
     Ok(Some(Action::Moved { fragment, changed }))
 }
 
-/// Whether `candidate` is taken for the link `links[index]`: another of `links`, to which rows 1
-/// and 2 of the problems do not apply, has the same path as text and starts on that line
-/// (docs/spec.md, "Fix").
-fn is_taken(links: &[CodeLink], index: usize, candidate: usize) -> bool {
+/// Whether `candidate`, a line of `target_lines`, is taken for the link `links[index]`: another of
+/// `links`, to which rows 1 and 2 of the problems do not apply, has the same path as text, starts
+/// on that line, and stands there, having no record or one whose first hash is that line's
+/// (docs/spec.md, "Fix"). A link that is itself off its record there takes no line: it has moved
+/// too, or is a problem of its own.
+fn is_taken(links: &[CodeLink], index: usize, candidate: usize, target_lines: &[&str]) -> bool {
     let path = &links[index].path;
+    let line_hash = hash(target_lines[candidate - 1]);
     links.iter().enumerate().any(|(other_index, other)| {
         other_index != index
             && other.path == *path
-            && line_range(&other.fragment).is_ok_and(|range| range.first == candidate)
+            && line_range(&other.fragment).is_ok_and(|range| {
+                range.first == candidate
+                    // A title that is no record of the link's form is no record.
+                    && read_record(&other.title, &range)
+                        .ok()
+                        .flatten()
+                        .is_none_or(|record| record.first == line_hash)
+            })
     })
 }
 

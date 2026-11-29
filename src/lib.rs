@@ -9,8 +9,8 @@
 //! record and one is required, or when its lines have been edited and the recorded ones stand
 //! whole at another place. Any other link whose first line is right and whose range has been
 //! edited since it was recorded is changed: listed after the problems, and not one of them
-//! (docs/spec.md, "The form", "The record" and "What is checked"). [`Options`] say whether the name is looked for
-//! and whether a record is required (docs/spec.md, "The settings").
+//! (docs/spec.md, "The form", "The record" and "What is checked"). [`Options`] say whether the
+//! name is looked for and whether a record is required (docs/spec.md, "The settings").
 //!
 //! [`check_tree`] checks every Markdown file under a directory, [`markdown_files`] lists them, and
 //! [`check_files`] checks the files given.
