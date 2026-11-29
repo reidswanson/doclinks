@@ -6,6 +6,9 @@ It is one crate: a library, `doclinks::...`, and the command `doclinks`.
 - `src/lib.rs`: the public types and their text.
 - `src/link.rs`: Markdown to code links, and the rules that read a link alone.
 - `src/check.rs`: one link against the file system, and the functions that check files and trees.
+- `src/record.rs`: the hash, a record's form, and a link's candidates.
+- `src/settings.rs`: the settings and `doclinks.toml`.
+- `src/rewrite.rs`: `--fix` and `--record`, which rewrite links in pages.
 - `src/walk.rs`: finding the Markdown files under a root.
 - `src/main.rs`: the command.
 - `docs/spec.md`: what the check does, exactly.

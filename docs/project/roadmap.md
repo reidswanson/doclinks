@@ -8,7 +8,7 @@ A finished task moves to [changelog.md](changelog.md) in the same commit as the 
 
 ## Planned
 
-- **Records:** a link carries hashes of the text it points at, so that a link that drifted fails and one whose code changed is noted; with `--fix`, `--record`, `--strict` and a settings file, as 0.2.0.
+Nothing.
 
 ## Proposed
 

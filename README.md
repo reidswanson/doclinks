@@ -5,11 +5,11 @@ Checks that links from Markdown pages to lines of code still point at the lines 
 A page that explains code can link to the lines that do what it says:
 
 ```markdown
-[`waits`](../src/table.rs#L239-L254)
+[`waits`](../src/table.rs#L239-L254 "9c41e07a 1b22c3d4")
 ```
 
-Such a link goes stale whenever the code above it moves, and nothing notices.
-`doclinks` reads every such link of a repository's pages and reports the ones that no longer point at the item they name.
+Such a link goes stale when the code moves, and its prose goes stale when the code changes.
+A link carries a record of the text it pointed at; `doclinks` reports each link that has drifted from it, puts back the ones that only moved, and lists the ones whose code has changed since.
 
 - [The specification](docs/spec.md): how a link is written, what is checked, and the command.
 - [The docs](docs/README.md): the rest, for working on `doclinks` itself.
@@ -20,7 +20,7 @@ A Rust project checks its pages in its own tests, with `doclinks` as a dev-depen
 
 ```toml
 [dev-dependencies]
-doclinks = { git = "https://github.com/reidswanson/doclinks", tag = "v0.1.0" }
+doclinks = { git = "https://github.com/reidswanson/doclinks", tag = "v0.2.0" }
 ```
 
 And a test such as this one:
@@ -34,16 +34,19 @@ use std::path::Path;
 fn the_repository_has_no_bad_link() {
     // The repository's top: the crate's directory, or as many `/..` above it as the crate is deep.
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let report = doclinks::check_tree(root).expect("the pages can be checked");
+    let options = doclinks::Options::load(root).expect("the settings can be read");
+    let report = doclinks::check_tree(root, &options).expect("the pages can be checked");
     assert!(report.problems.is_empty(), "{report}");
 }
 ```
 
-Any project installs the command, to run it by hand, and for CI where there is no Rust test:
+Any project installs the command, for `--fix`, `--record` and `--strict`, and for CI where there is no Rust test:
 
 ```sh
-cargo install --git https://github.com/reidswanson/doclinks --tag v0.1.0 --locked
+cargo install --git https://github.com/reidswanson/doclinks --tag v0.2.0 --locked
 ```
+
+[When to run each](docs/spec.md#when-to-run-each) says which command is for what.
 
 ## AI disclosure
 

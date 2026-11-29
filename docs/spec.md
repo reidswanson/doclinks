@@ -1,6 +1,6 @@
 # Links from docs to code
 
-Status: **planned**: records, the settings and the options below are specified, and not yet built.
+Status: **built**.
 
 A page that explains code can link to the lines that do what it says.
 Such a link goes stale when the code moves, and its prose goes stale when the code changes.
