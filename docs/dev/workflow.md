@@ -1,6 +1,6 @@
 # Workflow
 
-<!-- A copy of the shared page workflow.md at c08f53b89d61: never edit it here -->
+<!-- A copy of the shared page workflow.md at 1ef52d95ecec: never edit it here -->
 
 Status: **built**.
 
@@ -27,6 +27,10 @@ A plan is not in git: the repository's docs, roadmap, changelog and decisions ar
 | `review.md` | The reviews of the plan, before it is approved ([Reviewing a plan](#reviewing-a-plan)) and once it is built ([Finishing a plan](#finishing-a-plan)): one section per review, titled `Review N, before approval: <model>, <date>` or `Review N, at the finish: <model>, <date>`, with numbered findings, each marked fixed or declined with its reason. |
 
 The first line under each file's title names the model that wrote it, as in `Written by: Opus 5.5`.
+A finished plan is marked so: as a paragraph of its own right after the `Written by:` line of its `README.md`, or of its single file if it is one, it gets the line `Finished: <timestamp>`, with the local time in ISO 8601 to the second, as in `Finished: 2026-11-30T14:05:00`.
+A plan of more than one piece is finished when every piece is Done and [its review](#finishing-a-plan) is closed; a plan of one piece, when its piece is Done.
+The line is added as soon as the plan is finished, by the session that sets its last piece Done or closes its review, without being asked, and before the plan is merged, or squashed if it has one piece.
+
 `design.md` is a rigorous engineering specification, not a sketch.
 Someone who has read it and their piece file, and nothing else of the plan, can build the piece exactly, without asking a question or making a choice of their own.
 For everything the plan adds or changes, it gives:
@@ -204,7 +208,8 @@ Each piece's reviews saw one piece; this one sees what the pieces add up to.
    Each reads `README.md`, `design.md` and the feature branch's whole change against `main`, and writes numbered findings, each with its fix, to the plan's `review.md`.
 2. **The user decides each finding:** to fix, or declined with its reason, marked in `review.md`.
 3. **Each fix is a new numbered piece**, built with [the cycle for a piece](#the-cycle-for-a-piece).
-4. **The review is repeated** when its fixes were serious; the user decides when to stop, the last review is a frontier one, and the plan is merged once its findings are closed.
+4. **The review is repeated** when its fixes were serious; the user decides when to stop, the last review is a frontier one, and the plan is finished once its findings are closed.
+5. **The plan is marked finished:** its `README.md` gets its `Finished:` line, without being asked, and the feature branch is then merged.
 
 The review asks:
 
@@ -238,7 +243,7 @@ The review asks:
   That commit passes every check, and holds the records the piece moved: its changelog entry, its decisions, and its benchmark entry where the repository keeps benchmarks.
   Its branch is then deleted (`git branch -D`), and the next piece starts from the feature branch's tip, never from an old piece branch.
 - **A finished plan is merged into `main` with `git merge --no-ff`**, never squashed, so `git log --first-parent main` shows one line per plan and the commits under it are one per piece.
-  A plan is finished when every piece is Done and [its review](#finishing-a-plan) is closed.
+  A plan is merged once it has its `Finished:` line ([Plans](#plans)).
   The roadmap's task moves to the changelog in the plan's last piece; a piece the plan's review adds corrects that entry if it changes what was built.
 - **If `main` moves while a feature branch is open**, merge `main` into it between pieces.
 - **An agent asks before it commits, merges or deletes a branch**, each time.

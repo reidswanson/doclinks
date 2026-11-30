@@ -1,6 +1,6 @@
 # Conventions
 
-<!-- A copy of the shared page conventions.md at c08f53b89d61: never edit it here -->
+<!-- A copy of the shared page conventions.md at 1ef52d95ecec: never edit it here -->
 
 Status: **built**.
 
@@ -52,6 +52,26 @@ A link from a page of the docs to lines of code names, in backticks as its text,
 - Where the repository runs such a check, its `CLAUDE.md` names it.
 - The commit that moves the code fixes the links to it, whatever its piece's files.
 - A review still checks that each link points at the lines its prose describes, which no check can know.
+
+### Command-line tools
+
+Every command-line tool that the repository offers its users has a help option and a version option.
+A command-line tool is a program or script run from a shell, whatever arguments it takes; it is offered to users when it is meant for a use beyond the repository's own development, which its README or user docs usually show by presenting it as something to run.
+A program that serves only the repository's own development is not covered, even where the README presents it, such as a script of its checks or benchmarks, a script that sets up a working copy, a test, or a hook.
+
+- `-h` and `--help` print the help to stdout and exit with status 0.
+  Each subcommand has them too, and prints its own help.
+- `-V` and `--version` print one line, `<name> <version>`, to stdout and exit with status 0.
+  `<name>` is the command's name, as its usage line gives it.
+  Only the top-level command has them.
+  That line is the version's one fixed form: a script or another tool that needs the version reads it from this option.
+- The top-level command's help names the version too, wherever it fits, as a convenience for its reader.
+- Help takes precedence: given both to the top-level command, in either order, the command prints the help and nothing else.
+  A test runs both orders, since a parser such as Python's `argparse` acts on whichever comes first.
+- A package's version is written in one place: the file that declares the package or its workspace, such as `Cargo.toml` or `pyproject.toml`.
+  A tool gets its version from that file, when it is built or when it runs, and never from a second copy in its code, so a release changes one line.
+  A script that is part of no package prints the version of the repository's package or workspace.
+- A command-line tool written before the repository followed this rule is brought to it by a task on the repository's roadmap.
 
 ### Workflow
 
