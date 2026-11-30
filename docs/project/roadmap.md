@@ -17,3 +17,4 @@ A finished task moves to [changelog.md](changelog.md) in the same commit as the 
 - **Property tests of the rewrites:** a recorded page has no problem and no changed link; a file moved down by any number of lines is clean again after `--fix`, when its first lines are unique; and an edit changes no byte outside its link.
 - **A byte order mark at a page's start,** which is counted as a character, so the columns of the page's first line are one too high; a linked file's is already dropped.
 - **Rewriting reference links,** whose destination is in a definition.
+- **The mutants of `split_line` that only Windows builds:** the function under `#[cfg(not(unix))]` in `src/main.rs` is never compiled on Linux, so every run of cargo-mutants on that file reports its three mutants as missed; either a `.cargo/mutants.toml` leaves the function out, or `docs/dev/testing.md`, "Mutation testing", says once that they are expected.
