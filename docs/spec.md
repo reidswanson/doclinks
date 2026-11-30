@@ -232,10 +232,11 @@ usage: doclinks [--root <dir>] [--strict] [--fix | --record] [<file>...]
   The arguments are split once all are read, so `docs/a.md:40 --record` is the same; without `--record` no argument is split, and `docs/a.md:40` names a file.
   A page whose own name ends in that form can't be recorded whole.
 - `--help` or `-h`, anywhere among the arguments: prints the usage line to standard output and exits 0, whatever else is given, even as the argument after `--root`.
+- `--version` or `-V`, anywhere among the arguments: prints `doclinks` and the version of the package it was built from, as `doclinks 0.2.1`, to standard output and exits 0, whatever else is given but `--help` or `-h`, even as the argument after `--root`.
 
 `--strict`, `--fix` and `--record` may each be given more than once, to no further effect.
 The argument after `--root` is its value, whatever it starts with, so `--root -x` names the root `-x`.
-Apart from `--help` and `-h`, the arguments are read left to right, and only the first usage error is reported.
+Apart from `--help`, `-h`, `--version` and `-V`, the arguments are read left to right, and only the first usage error is reported.
 That `--fix` and `--record` are both given is found on reading the second of the two; that `--record` has no file is found after every argument is read, so it is reported only when no other usage error is.
 
 What the command does, in order, once its arguments are read:
