@@ -8,6 +8,10 @@
 //! any; under `--strict` a changed link exits 1 too. A usage error, a settings file that can't be
 //! used, or an error of the check or of a rewrite exits 2.
 //!
+//! `--version` or `-V` prints `doclinks` and the package's version, and `--help` or `-h` the
+//! usage line, each to standard output with exit status 0, whatever else is given; with both, it
+//! prints the usage line.
+//!
 //! Before the check, `--fix` puts each link of the files, or of every Markdown file under the
 //! root, whose recorded lines moved back on them, and `--record` gives each link of the files,
 //! of which there must be one at least, its record now (docs/spec.md, "Fixing and recording").
@@ -24,10 +28,15 @@ use doclinks::{Options, RecordTarget, check_files, check_tree, fix_files, fix_tr
 /// The usage line, without its `\n`.
 const USAGE: &str = "usage: doclinks [--root <dir>] [--strict] [--fix | --record] [<file>...]";
 
+/// The version line, without its `\n`: the command's name and its package's version.
+const VERSION: &str = concat!("doclinks ", env!("CARGO_PKG_VERSION"));
+
 /// What the arguments ask for.
 enum Request {
     /// `--help` or `-h`, given anywhere: print the usage line.
     Help,
+    /// `--version` or `-V`, given anywhere, and no help asked for: print the version line.
+    Version,
     /// Check `files` under `root`, or every Markdown file under it when `files` is empty.
     Check {
         /// The value of `--root`, or `.` without it.
@@ -55,6 +64,7 @@ fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     match read_args(&args) {
         Ok(Request::Help) => print_usage(),
+        Ok(Request::Version) => print_version(),
         Ok(Request::Check {
             root,
             files,
@@ -75,6 +85,14 @@ fn read_args(args: &[OsString]) -> Result<Request, String> {
         .any(|arg| arg.as_os_str() == "--help" || arg.as_os_str() == "-h")
     {
         return Ok(Request::Help);
+    }
+    // The version is looked for next, in every argument too, so that it holds whatever else is
+    // given, a usage error included, but loses to help.
+    if args
+        .iter()
+        .any(|arg| arg.as_os_str() == "--version" || arg.as_os_str() == "-V")
+    {
+        return Ok(Request::Version);
     }
     let mut root = None;
     let mut files = Vec::new();
@@ -212,6 +230,12 @@ fn pages_of(targets: &[RecordTarget]) -> Vec<PathBuf> {
 /// Prints the usage line to standard output: exit status 0.
 fn print_usage() -> ExitCode {
     println!("{USAGE}");
+    ExitCode::SUCCESS
+}
+
+/// Prints the version line to standard output: exit status 0.
+fn print_version() -> ExitCode {
+    println!("{VERSION}");
     ExitCode::SUCCESS
 }
 

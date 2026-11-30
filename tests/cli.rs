@@ -25,6 +25,9 @@ const GOLDEN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden");
 /// The usage line, with its `\n`.
 const USAGE: &str = "usage: doclinks [--root <dir>] [--strict] [--fix | --record] [<file>...]\n";
 
+/// The version line, with its `\n`: the same package's version, so the test follows a release.
+const VERSION: &str = concat!("doclinks ", env!("CARGO_PKG_VERSION"), "\n");
+
 /// The report of the tree that `stale_link_tree` makes.
 const STALE_LINK_REPORT: &str = "a.md:1:1: link to code.txt#L1: line 1 does not contain \"gone\"\n\
                                  files: 1, code links: 1, problems: 1, changed: 0\n";
@@ -176,12 +179,15 @@ fn without_files_a_root_is_walked() {
 
 #[test]
 fn help_prints_the_usage() {
-    let cases: [&[&str]; 4] = [
+    let cases: [&[&str]; 6] = [
         &["--help"],
         &["-h"],
         &["--root", "x", "--bogus", "-h"],
         // Help is looked for in every argument, the one after `--root` included.
         &["--root", "--help"],
+        // Help is looked for before the version, whichever is given first.
+        &["--version", "--help"],
+        &["-h", "-V"],
     ];
     for args in cases {
         let output = run(args);
@@ -190,8 +196,31 @@ fn help_prints_the_usage() {
 }
 
 #[test]
+fn version_prints_the_version() {
+    // docs/spec.md, "Running it": the version is looked for in every argument, as help is.
+    let cases: [&[&str]; 7] = [
+        &["--version"],
+        &["-V"],
+        // The argument after `--root` is looked at too.
+        &["--root", "--version"],
+        // A usage error before it does not win.
+        &["--root", "x", "--bogus", "-V"],
+        // Nor does `--fix` with `--record`.
+        &["--fix", "--record", "--version"],
+        // Nor does a `--record` with no file.
+        &["--record", "-V"],
+        // Nor does a request to check.
+        &["page.md", "--strict", "--version"],
+    ];
+    for args in cases {
+        let output = run(args);
+        assert_output(&output, &format!("{args:?}"), VERSION, "", 0);
+    }
+}
+
+#[test]
 fn usage_errors() {
-    let cases: [(&[&str], &str); 13] = [
+    let cases: [(&[&str], &str); 16] = [
         (&["--root"], "--root needs a directory"),
         (&["--root", "a", "--root", "b"], "--root is given twice"),
         // The second `--root` is found to be given twice before its missing value is looked for.
@@ -202,6 +231,10 @@ fn usage_errors() {
         (&["-x", "page.md"], "unknown option -x"),
         // `--strict` is matched whole too.
         (&["--strictly"], "unknown option --strictly"),
+        // `--version` and `-V` are matched whole too, and `-v` is not `-V`.
+        (&["--versions"], "unknown option --versions"),
+        (&["--version=1"], "unknown option --version=1"),
+        (&["-v"], "unknown option -v"),
         // Both are usage errors; the first, read left to right, is the one reported.
         (&["--bogus", "--root"], "unknown option --bogus"),
         // Found on reading the second of the two, in either order.

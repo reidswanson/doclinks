@@ -41,4 +41,4 @@ cargo mutants -j 4 -f src/link.rs
 
 The results are written to `mutants.out/`, which git ignores.
 No page here links to a line of this repository's code.
-When one does, a mutant that shortens a file makes that link stale, and `tests/repository.rs` would count the mutant as caught: the plan that adds the link also adds a `.cargo/mutants.toml` that passes `--skip` with that test's name to every run.
+When one does, a mutant that moves a linked line or edits a link's first line fails `tests/repository.rs`, which would count the mutant as caught: the plan that adds the link also adds a `.cargo/mutants.toml` that passes `--skip` with that test's name to every run, as [the README](../../README.md#using-it) tells a project to.

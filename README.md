@@ -20,7 +20,7 @@ A Rust project checks its pages in its own tests, with `doclinks` as a dev-depen
 
 ```toml
 [dev-dependencies]
-doclinks = { git = "https://github.com/reidswanson/doclinks", tag = "v0.2.0" }
+doclinks = { git = "https://github.com/reidswanson/doclinks", tag = "v0.2.1" }
 ```
 
 And a test such as this one:
@@ -40,11 +40,27 @@ fn the_repository_has_no_bad_link() {
 }
 ```
 
+A project that runs [cargo-mutants](https://mutants.rs/) skips that test in its runs.
+A mutant that adds or removes a line of a linked file moves the lines below it off their links, and one that edits a link's first line takes the link off its record, so the test would fail, and count the mutant as caught, for a reason that tests nothing of the code.
+A `.cargo/mutants.toml` at the top of the workspace passes the skip to every run:
+
+```toml
+# doclinks' test of the pages fails on a mutant that moves a linked line or edits a link's first line.
+additional_cargo_test_args = ["--", "--skip", "the_repository_has_no_bad_link"]
+```
+
+`--skip` leaves out every test whose name contains its argument, so no other test of the project should have a name that contains this one.
+The file's `--` is the only one a run may have.
+A run given arguments for the test binaries on its command line, as in `cargo mutants -- -- --test-threads=1`, has a second, after which what follows is read as filters: this test runs alone, and every mutant it fails on counts as caught.
+A project that passes its tests other arguments puts them in the file, beside `--skip` and the name.
+
 Any project installs the command, for `--fix`, `--record` and `--strict`, and for CI where there is no Rust test:
 
 ```sh
-cargo install --git https://github.com/reidswanson/doclinks --tag v0.2.0 --locked
+cargo install --git https://github.com/reidswanson/doclinks --tag v0.2.1 --locked
 ```
+
+`doclinks --version` says which version an installed copy is.
 
 [When to run each](docs/spec.md#when-to-run-each) says which command is for what.
 

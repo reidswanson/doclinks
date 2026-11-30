@@ -1,7 +1,7 @@
 [package]
 name = "doclinks"
 description = "Checks that links from Markdown pages to lines of code still point at the lines they were written for."
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.99"
 authors = ["Reid Swanson <reid@reidswanson.com>"]

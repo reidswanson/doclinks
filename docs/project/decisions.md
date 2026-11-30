@@ -6,6 +6,13 @@ Choices where there were significant alternatives, newest first.
 Each records what was decided and why, so it isn't reopened by accident.
 Open work is in [roadmap.md](roadmap.md).
 
+## 2026-11-30: A project's own test of its pages is skipped by name under cargo-mutants
+
+- **Decided:** the README tells a project that runs cargo-mutants to pass `--skip` with its test's name in a `.cargo/mutants.toml`, and `doclinks` itself does nothing to tell that cargo-mutants runs it.
+- **Why:** under cargo-mutants the test fails on any mutant that moves a linked line or edits a link's first line, which counts the mutant as caught and hides the gap in the tests it was there to find; cargo-mutants 27.1.0 sets no variable meant to say that it runs the tests, only [Insta](https://insta.rs)'s `INSTA_UPDATE` and `INSTA_FORCE_PASS`, and the skip in `.cargo/mutants.toml` turned a probe's false catch into a miss.
+- **Alternatives:** a test that returns early when `INSTA_FORCE_PASS` is `0`, which is undocumented as a sign of cargo-mutants, may be set by anyone and dropped by any release, and would skip the test silently on a guess; marking the test `#[ignore]` and running it with `--include-ignored` in CI, which a plain `cargo test` would then leave out.
+- **Costs:** the skip matches the test by its name, so a renamed test is checked under cargo-mutants again until the file is changed with it; each project must add the file itself; a project that passes its tests other arguments must put them in the file beside the skip, never on `cargo mutants`' command line, since a second `--` makes the skip a filter that runs this test alone; and the skip was tried under cargo-mutants' default, `cargo test`, and nothing else: under `test_tool = "nextest"` it is untried, and a test target with `harness = false` whose harness rejects `--skip` fails the baseline.
+
 ## 2026-11-29: The workflow and conventions pages are copies, kept the same in every project
 
 - **Decided:** the two pages are copies of two pages the maintainer keeps for all of their projects; each is the same in every project that follows it, carries a stamp that names the version it was copied from, and is never edited here; what this repository adds is in its `CLAUDE.md`, and where it departs from a page is in `exceptions.md` beside the copies, which wins over the page.
