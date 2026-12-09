@@ -9,72 +9,24 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+# One job runs scripts/check, which runs every check, and only while the repository is public;
+# a private one runs its checks locally (docs/dev/conventions.md, "Checks").
 jobs:
-  fmt:
+  check:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The `rust-version` of Cargo.toml, for the build on the MSRV.
+      - uses: dtolnay/rust-toolchain@1.99
+      # Stable last, so that it is the default. The Windows target is for the lint of the code
+      # under `#[cfg(not(unix))]`, which no other check compiles; nothing is linked, so the
+      # runner needs no Windows toolchain.
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt
-      - run: cargo fmt --all --check
-
-  clippy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --all-targets --all-features --locked -- -D warnings
-
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo test --all-features --locked
-
-  markdown:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-gnu
       # Caches ~/.cargo/bin too, so rumdl is only built when the cache is cold.
       - uses: Swatinem/rust-cache@v2
       - run: cargo install rumdl@0.3.0 --locked
-      - run: rumdl check .
-
-  doc:
-    runs-on: ubuntu-latest
-    env:
-      RUSTDOCFLAGS: -D warnings
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo doc --no-deps --all-features --locked
-
-  msrv:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      # The `rust-version` of Cargo.toml.
-      - uses: dtolnay/rust-toolchain@1.99
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo build --locked --all-targets
-
-  windows:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-          targets: x86_64-pc-windows-gnu
-      - uses: Swatinem/rust-cache@v2
-      # The code under `#[cfg(not(unix))]`, which no other job compiles. Nothing is linked, so
-      # the runner needs no Windows toolchain.
-      - run: cargo clippy --target x86_64-pc-windows-gnu --all-targets --all-features --locked -- -D warnings
+      - run: scripts/check

@@ -25,6 +25,7 @@ Run from the repository's top.
 - Docs: `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`
 - Markdown: `rumdl check .` to lint, `rumdl fmt .` to fix (rumdl 0.3.0: `cargo install rumdl@0.3.0 --locked`)
 - The check, on this repository: `cargo run -q`
+- Every check, as the hooks run them: `scripts/check`
 
 ## Conventions
 
@@ -34,11 +35,11 @@ Where this repository departs from them, `docs/dev/exceptions.md` says so.
 
 What this repository adds:
 
-- The MSRV is 1.99, raised freely since each project that uses it pins a tag, and CI builds on it.
+- The MSRV is 1.99, raised freely since each project that uses it pins a tag, and `scripts/check` builds on it.
 - It is one crate, so its lints are in its own `Cargo.toml`.
 - Nothing here needs `unsafe`.
 - Text files keep `\n` line endings because tests read files of the repository and assert positions.
-- CI (`.github/workflows/ci.yml`) runs five checks: fmt, clippy, test, doc and the Markdown check, and lints the build for Windows.
+- `scripts/check` runs five checks: fmt, clippy, test, doc and the Markdown check, and builds on the MSRV and lints the build for Windows; the shared hooks in `.githooks/` run it before a commit or a push (`git config core.hooksPath .githooks`, once per clone), and CI (`.github/workflows/ci.yml`) runs it, in one job, while the repository is public.
 - A code comment cites a page by its path and a section's name, as in `docs/spec.md, "Running it"`.
 - Readable code comes first: nothing here is a hot path.
 
@@ -63,7 +64,7 @@ What is particular to this repository:
 
 - Unit tests are inline with the module; integration tests and golden files are in `tests/` (`docs/dev/testing.md`).
 - A stub's body is `todo!()`.
-- The checks a piece must pass are CI's five, without warning.
+- The checks a piece must pass are those of `scripts/check`, without warning.
 - The mutation tool is `cargo mutants` (`docs/dev/testing.md`, "Mutation testing").
 - A released tag is never moved: a fix is a new version.
 

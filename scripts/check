@@ -1,0 +1,30 @@
+#!/bin/sh
+# Runs every check of the repository, whether or not one before it failed, and fails if any did
+# (conventions.md, "Checks").
+
+if [ "$#" -ne 0 ]; then
+    echo "scripts/check takes no arguments" >&2
+    exit 2
+fi
+cd "$(dirname "$0")/.." || exit 2
+
+failed=""
+check() {
+    echo "==> $*"
+    "$@" || failed="$failed
+$*"
+}
+
+check cargo fmt --all --check
+check cargo clippy --all-targets --all-features --locked -- -D warnings
+check cargo test --all-features --locked
+check env RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features --locked
+check rumdl check .
+check cargo +1.99 build --locked --all-targets
+check cargo clippy --target x86_64-pc-windows-gnu --all-targets --all-features --locked -- -D warnings
+
+if [ -n "$failed" ]; then
+    echo "checks failed:$failed" >&2
+    exit 1
+fi
+echo "checks passed"
