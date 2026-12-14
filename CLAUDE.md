@@ -25,7 +25,7 @@ Run from the repository's top.
 - Docs: `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`
 - Markdown: `rumdl check .` to lint, `rumdl fmt .` to fix (rumdl 0.3.0: `cargo install rumdl@0.3.0 --locked`)
 - The check, on this repository: `cargo run -q`
-- Every check, as the hooks run them: `scripts/check`
+- Every check, as CI and a commit to `main` run them: `scripts/check`; those of a commit to a feature branch: `scripts/check standard`; those of the docs: `scripts/check docs`
 
 ## Conventions
 
@@ -39,7 +39,7 @@ What this repository adds:
 - It is one crate, so its lints are in its own `Cargo.toml`.
 - Nothing here needs `unsafe`.
 - Text files keep `\n` line endings because tests read files of the repository and assert positions.
-- `scripts/check` runs five checks: fmt, clippy, test, doc and the Markdown check, and builds on the MSRV and lints the build for Windows; the shared hooks in `.githooks/` run it before a commit or a push (`git config core.hooksPath .githooks`, once per clone), and CI (`.github/workflows/ci.yml`) runs it, in one job, while the repository is public.
+- `scripts/check` runs five checks: fmt, clippy, test, doc and the Markdown check, with the test of links from docs to code, `tests/repository.rs`, run apart at the level `docs`, and builds on the MSRV and lints the build for Windows, at the level `full`, which a commit to `main` runs and one to a feature branch does not; the shared hooks in `.githooks/` run it before a commit or a push (`git config core.hooksPath .githooks`, once per clone), and CI (`.github/workflows/ci.yml`) runs it, in one job, while the repository is public.
 - A code comment cites a page by its path and a section's name, as in `docs/spec.md, "Running it"`.
 - Readable code comes first: nothing here is a hot path.
 

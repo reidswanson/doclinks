@@ -1,30 +1,18 @@
 #!/bin/sh
-# Runs every check of the repository, whether or not one before it failed, and fails if any did
-# (conventions.md, "Checks").
+# Runs the repository's checks at a level, docs, standard or full, by the shared runner
+# .githooks/check-lib (conventions.md, "Checks").
 
-if [ "$#" -ne 0 ]; then
-    echo "scripts/check takes no arguments" >&2
-    exit 2
-fi
 cd "$(dirname "$0")/.." || exit 2
+. ./.githooks/check-lib
+checks_begin "$@"
 
-failed=""
-check() {
-    echo "==> $*"
-    "$@" || failed="$failed
-$*"
-}
+check standard cargo fmt --all --check
+check standard cargo clippy --all-targets --all-features --locked -- -D warnings
+check standard cargo test --all-features --locked -- --skip the_repository_has_no_bad_link
+check docs cargo test --all-features --locked --test repository
+check standard env RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features --locked
+check docs rumdl check .
+check full cargo +1.99 build --locked --all-targets
+check full cargo clippy --target x86_64-pc-windows-gnu --all-targets --all-features --locked -- -D warnings
 
-check cargo fmt --all --check
-check cargo clippy --all-targets --all-features --locked -- -D warnings
-check cargo test --all-features --locked
-check env RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features --locked
-check rumdl check .
-check cargo +1.99 build --locked --all-targets
-check cargo clippy --target x86_64-pc-windows-gnu --all-targets --all-features --locked -- -D warnings
-
-if [ -n "$failed" ]; then
-    echo "checks failed:$failed" >&2
-    exit 1
-fi
-echo "checks passed"
+checks_end
